@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Obras de Arte</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        .status-check {
+            color: #34c759;
+            font-size: 18px;
+            margin-right: 5px;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        .status-x {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #ff3b30;
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+
+        .action-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            margin: 0 3px;
+        }
+
+        .edit-button {
+            background: #007aff;
+            color: white;
+        }
+
+        .delete-button {
+            background: #ff3b30;
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #003366;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <input type="file" id="excelFile" accept=".xlsx,.xls">
+    <table id="dataTable">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Nombre</th>
+                <th>Subtramo</th>
+                <th>Habilitado</th>
+                <th>Estatus</th>
+                <th>% Avance</th>
+                <th>Observaciones</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        document.getElementById('excelFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                populateTable(jsonData);
+            };
+            
+            reader.readAsArrayBuffer(file);
+        });
+
+        function populateTable(data) {
+            const tbody = document.querySelector('#dataTable tbody');
+            tbody.innerHTML = '';
+            
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                const habilitadoText = row.Habilitado || '';
+                const isHabilitado = habilitadoText.toString().toLowerCase() === 'si';
+                
+                tr.innerHTML = `
+                    <td>${row.Item || ''}</td>
+                    <td>${row.Nombre || ''}</td>
+                    <td>${row.Subtramo || ''}</td>
+                    <td>
+                        ${isHabilitado 
+                            ? `<span class="status-check">✓</span> ${habilitadoText}`
+                            : `<span class="status-x">✕</span> ${habilitadoText}`
+                        }
+                    </td>
+                    <td>${row.Estatus || ''}</td>
+                    <td>${row['% Avance'] || '0'}%</td>
+                    <td>${row.Observaciones || ''}</td>
+                    <td>
+                        <button class="action-button edit-button" onclick="editRow(this)" title="Editar">✎</button>
+                        <button class="action-button delete-button" onclick="deleteRow(this)" title="Eliminar">×</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function editRow(btn) {
+            const row = btn.closest('tr');
+            // Implementar lógica de edición
+        }
+
+        function deleteRow(btn) {
+            if(confirm('¿Está seguro de eliminar esta fila?')) {
+                const row = btn.closest('tr');
+                row.remove();
+            }
+        }
+    </script>
+</body>
+</html>

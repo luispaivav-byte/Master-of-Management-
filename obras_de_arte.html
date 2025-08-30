@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Obras de Arte - Control de Ejecución</title>
+    <!-- SheetJS para manejo de Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- html2canvas para exportar a imagen -->
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --color-2000: #FFC700;
+            --color-3000: #00B050;
+            --color-5000: #002060;
+            --blue-primary: #0074B2;
+            --blue-dark: #003366;
+            --gray-light: #F5F5F5;
+            --executed: #A8D08D;
+            --pending: #F4B084;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Roboto', sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            padding: 20px;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            background-color: var(--blue-dark);
+            color: white;
+            border-radius: 8px;
+        }
+
+        .date-control {
+            font-size: 0.9em;
+        }
+
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .card-icon {
+            color: var(--blue-primary);
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .card-number {
+            font-size: 36px;
+            font-weight: bold;
+            color: var(--blue-dark);
+        }
+
+        .card-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .progress-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .progress-bar {
+            height: 25px;
+            background: var(--pending);
+            margin: 10px 0;
+            border-radius: 5px;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--executed);
+            border-radius: 5px 0 0 5px;
+        }
+
+        .highlights {
+            background: var(--gray-light);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        .data-table th, .data-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .data-table th {
+            background: var(--blue-dark);
+            color: white;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn-primary {
+            background: var(--blue-primary);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+
+        .btn-danger {
+            background: #ff3b30;
+            color: white;
+        }
+
+        .btn-success {
+            background: #34c759;
+            color: white;
+        }
+
+        .table-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .action-icon {
+            width: 20px;
+            height: 20px;
+            padding: 4px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .action-icon:hover {
+            transform: scale(1.1);
+        }
+
+        .status-check {
+            color: #34c759;
+            font-size: 18px;
+            margin-right: 5px;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        .status-x {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #ff3b30;
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+
+        .action-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            margin: 0 3px;
+        }
+
+        .edit-button {
+            background: #007aff;
+            color: white;
+        }
+
+        .delete-button {
+            background: #ff3b30;
+            color: white;
+        }
+
+        .data-table {
+            background: white;
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            background: #003366;
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .delete-icon {
+            background: #ff3b30;
+            color: white;
+        }
+
+        .file-input-container {
+            margin-bottom: 20px;
+        }
+
+        .sectors-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .sector-tab {
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .sector-2000 { background: var(--color-2000); }
+        .sector-3000 { background: var(--color-3000); }
+        .sector-5000 { background: var(--color-5000); color: white; }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <h1>Obras de Arte - Sectores 2000 - 3000 - 5000 - 6000</h1>
+        <div class="date-control">Fecha Control: <span id="currentDate"></span></div>
+    </div>
+
+    <div class="file-input-container">
+        <input type="file" id="excelFile" accept=".xlsx,.xls" class="btn">
+        <button class="btn btn-primary" onclick="exportToPNG()">Exportar a Imagen</button>
+    </div>
+
+    <div class="sectors-nav">
+        <div class="sector-tab sector-2000" onclick="showSector('2000')">Sector 2000</div>
+        <div class="sector-tab sector-3000" onclick="showSector('3000')">Sector 3000</div>
+        <div class="sector-tab sector-5000" onclick="showSector('5000')">Sector 5000+6000</div>
+    </div>
+
+    <div id="sector2000" class="sector-content">
+        <div class="cards-container">
+            <div class="card">
+                <div class="card-icon">📊</div>
+                <div class="card-number">45</div>
+                <div class="card-label">Total Obras de Arte</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">✅</div>
+                <div class="card-number">13</div>
+                <div class="card-label">Obras Habilitadas</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">🏗️</div>
+                <div class="card-number">7</div>
+                <div class="card-label">Obras Ejecutadas</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">⏳</div>
+                <div class="card-number">25</div>
+                <div class="card-label">Obras Pendientes</div>
+            </div>
+        </div>
+
+        <div class="progress-section">
+            <h3>Avance por Fase</h3>
+            <div class="progress-item">
+                <label>Excavación</label>
+                <div class="progress-bar">
+                    <div class="progress-fill executed" style="width: 40%"></div>
+                    <div class="progress-fill in-progress" style="width: 25%"></div>
+                    <div class="progress-fill planned" style="width: 35%"></div>
+                </div>
+                <div class="progress-legend">
+                    <span><i class="legend-dot executed"></i> Ejecutado</span>
+                    <span><i class="legend-dot in-progress"></i> En Ejecución</span>
+                    <span><i class="legend-dot planned"></i> Planificado</span>
+                </div>
+            </div>
+            <div class="progress-item">
+                <label>Armado</label>
+                <div class="progress-bar">
+                    <div class="progress-fill executed" style="width: 30%"></div>
+                    <div class="progress-fill in-progress" style="width: 35%"></div>
+                    <div class="progress-fill planned" style="width: 35%"></div>
+                </div>
+            </div>
+            <div class="progress-item">
+                <label>Encofrado</label>
+                <div class="progress-bar">
+                    <div class="progress-fill executed" style="width: 20%"></div>
+                    <div class="progress-fill in-progress" style="width: 40%"></div>
+                    <div class="progress-fill planned" style="width: 40%"></div>
+                </div>
+            </div>
+            <style>
+                .progress-item {
+                    margin: 15px 0;
+                }
+                .progress-bar {
+                    display: flex;
+                    height: 25px;
+                    border-radius: 5px;
+                    overflow: hidden;
+                }
+                .progress-fill {
+                    height: 100%;
+                }
+                .progress-fill.executed {
+                    background: var(--executed);
+                }
+                .progress-fill.in-progress {
+                    background: #FFB74D;
+                }
+                .progress-fill.planned {
+                    background: #90CAF9;
+                }
+                .progress-legend {
+                    display: flex;
+                    gap: 15px;
+                    margin-top: 5px;
+                    font-size: 0.9em;
+                }
+                .legend-dot {
+                    display: inline-block;
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 50%;
+                    margin-right: 5px;
+                }
+                .legend-dot.executed { background: var(--executed); }
+                .legend-dot.in-progress { background: #FFB74D; }
+                .legend-dot.planned { background: #90CAF9; }
+            </style>
+        </div>
+
+        <div class="highlights">
+            <h3>HIGHLIGHTS SECTOR - 2000</h3>
+            <p>En Proceso armado de moldes de pies de Venteo 4 en PK 8+540 y Pórtico estructural en Venteo 2 PK 2+340.</p>
+        </div>
+
+        <div class="table-actions">
+            <button class="btn btn-primary" onclick="resetTable()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 12a9 9 0 1 1 18 0 9 9 0 0 1-18 0z"/>
+                    <path d="M3 12h2"/>
+                    <path d="M19 12h2"/>
+                    <path d="M12 3v2"/>
+                    <path d="M12 19v2"/>
+                </svg>
+                Resetear
+            </button>
+            <button class="btn btn-success" onclick="saveTable()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                    <polyline points="17 21 17 13 7 13 7 21"/>
+                    <polyline points="7 3 7 8 15 8"/>
+                </svg>
+                Guardar
+            </button>
+        </div>
+        <table class="data-table" id="dataTable2000">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Nombre</th>
+                    <th>Subtramo</th>
+                    <th>Habilitado</th>
+                    <th>Estatus</th>
+                    <th>% Avance</th>
+                    <th>Observaciones</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Datos dinámicos aquí -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Los otros sectores tendrán una estructura similar -->
+
+    <script>
+        // Actualizar fecha
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString();
+
+        // Función para mostrar sector
+        function showSector(sector) {
+            document.querySelectorAll('.sector-content').forEach(el => el.style.display = 'none');
+            document.getElementById('sector' + sector).style.display = 'block';
+        }
+
+        // Función para exportar a PNG
+        function exportToPNG() {
+            html2canvas(document.body).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'dashboard-obras.png';
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+
+        // Función para cargar Excel
+        document.getElementById('excelFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                populateTable(jsonData);
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // Función para resetear la tabla
+        function resetTable() {
+            if(confirm('¿Está seguro de resetear la tabla? Se perderán todos los datos.')) {
+                document.querySelector('#dataTable2000 tbody').innerHTML = '';
+                // Resetear las tarjetas también
+                updateCards();
+            }
+        }
+
+        // Función para guardar la tabla
+        function saveTable() {
+            const tableData = [];
+            document.querySelectorAll('#dataTable2000 tbody tr').forEach(row => {
+                const rowData = {};
+                row.querySelectorAll('td:not(:last-child)').forEach((cell, index) => {
+                    const headers = ['Item', 'Nombre', 'Subtramo', 'Habilitado', 'Estatus', 'Avance', 'Observaciones'];
+                    rowData[headers[index]] = cell.textContent;
+                });
+                tableData.push(rowData);
+            });
+            
+            const worksheet = XLSX.utils.json_to_sheet(tableData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Obras");
+            XLSX.writeFile(workbook, "obras_de_arte.xlsx");
+        }
+
+        // Función para popular la tabla
+        function populateTable(data) {
+            const tbody = document.querySelector('#dataTable2000 tbody');
+            tbody.innerHTML = '';
+            
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                const habilitadoText = String(row.Habilitado || '').toLowerCase();
+                const isHabilitado = habilitadoText === 'sí' || habilitadoText === 'si';
+                
+                // Formatear el porcentaje correctamente - convertir decimal a porcentaje
+                let avanceValue = row['% Avance'] || row.Avance || 0;
+                
+                // Si el valor está entre 0 y 1 (formato decimal), convertir a porcentaje
+                if (typeof avanceValue === 'number' && avanceValue <= 1) {
+                    avanceValue = Math.round(avanceValue * 100);
+                }
+                // Si ya es un string, quitar el % para obtener solo el número
+                else if (typeof avanceValue === 'string') {
+                    avanceValue = parseInt(avanceValue.replace('%', '')) || 0;
+                }
+                
+                // Asegurar que sea un número entero
+                avanceValue = Math.round(Number(avanceValue));
+                
+                tr.innerHTML = `
+                    <td>${row.Item || ''}</td>
+                    <td>${row.Nombre || ''}</td>
+                    <td>${row.Subtramo || ''}</td>
+                    <td>${isHabilitado ? '<span class="status-check">✓</span> Sí' : '<span class="status-x">✕</span> No'}</td>
+                    <td>${row.Estatus || ''}</td>
+                    <td>${avanceValue}%</td>
+                    <td>${row.Observaciones || ''}</td>
+                    <td>
+                        <button class="action-button edit-button" onclick="editRow(this)" title="Editar">
+                            <span style="font-size: 14px">✎</span>
+                        </button>
+                        <button class="action-button delete-button" onclick="deleteRow(this)" title="Eliminar">
+                            <span style="font-size: 14px">×</span>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            // Actualizar las tarjetas después de cargar los datos
+            updateCards();
+        }
+
+        // Función para actualizar las tarjetas con los datos de la tabla
+        function updateCards() {
+            const rows = document.querySelectorAll('#dataTable2000 tbody tr');
+            let totalObras = rows.length;
+            let obrasHabilitadas = 0;
+            let obrasEjecutadas = 0;
+            let obrasPendientes = 0;
+            
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length >= 5) {
+                    // Verificar si está habilitada
+                    const habilitadoText = cells[3].textContent.toLowerCase();
+                    if (habilitadoText.includes('sí')) {
+                        obrasHabilitadas++;
+                    }
+                    
+                    // Verificar estatus
+                    const estatus = cells[4].textContent.toLowerCase();
+                    if (estatus.includes('completado')) {
+                        obrasEjecutadas++;
+                    } else {
+                        obrasPendientes++;
+                    }
+                }
+            });
+            
+            // Actualizar las tarjetas
+            document.querySelector('.card:nth-child(1) .card-number').textContent = totalObras;
+            document.querySelector('.card:nth-child(2) .card-number').textContent = obrasHabilitadas;
+            document.querySelector('.card:nth-child(3) .card-number').textContent = obrasEjecutadas;
+            document.querySelector('.card:nth-child(4) .card-number').textContent = obrasPendientes;
+        }
+
+        // Funciones de edición y eliminación
+        function editRow(btn) {
+            const row = btn.closest('tr');
+            const cells = row.querySelectorAll('td:not(:last-child)');
+            
+            cells.forEach((cell, index) => {
+                const currentText = cell.textContent.trim();
+                
+                if (index === 3) { // Columna habilitado
+                    const isSelected = currentText.includes('Sí');
+                    cell.innerHTML = `
+                        <select onchange="updateCell(this)" style="width: 100%; padding: 4px;">
+                            <option value="Sí" ${isSelected ? 'selected' : ''}>Sí</option>
+                            <option value="No" ${!isSelected ? 'selected' : ''}>No</option>
+                        </select>
+                    `;
+                } else if (index === 4) { // Columna estatus
+                    cell.innerHTML = `
+                        <select onchange="updateCell(this)" style="width: 100%; padding: 4px;">
+                            <option value="Pendiente" ${currentText === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
+                            <option value="En Progreso" ${currentText === 'En Progreso' ? 'selected' : ''}>En Progreso</option>
+                            <option value="Completado" ${currentText === 'Completado' ? 'selected' : ''}>Completado</option>
+                        </select>
+                    `;
+                } else {
+                    // Para todas las demás columnas (Item, Nombre, Subtramo, % Avance, Observaciones)
+                    let inputValue = currentText;
+                    if (index === 5) { // Columna % Avance
+                        inputValue = currentText.replace('%', ''); // Quitar % para editarlo
+                    }
+                    cell.innerHTML = `<input type="text" value="${inputValue}" onblur="updateCell(this)" style="width: 100%; border: 1px solid #ccc; padding: 4px; border-radius: 4px;">`;
+                }
+            });
+            
+            btn.innerHTML = '<span style="font-size: 14px; color: green;">✓</span>';
+            btn.onclick = () => saveRow(btn);
+            btn.title = "Guardar";
+        }
+
+        function updateCell(element) {
+            const cell = element.parentElement;
+            const cellIndex = cell.cellIndex;
+            
+            if (element.tagName === 'SELECT') {
+                if (cellIndex === 3) { // Columna habilitado
+                    const value = element.value;
+                    cell.innerHTML = value === 'Sí' ? '<span class="status-check">✓</span> Sí' : '<span class="status-x">✕</span> No';
+                } else {
+                    cell.textContent = element.value;
+                }
+            } else if (element.tagName === 'INPUT') {
+                let value = element.value;
+                // Si es la columna de % Avance (índice 5), asegurar formato correcto
+                if (cellIndex === 5) {
+                    // Convertir a número y asegurar que esté entre 0 y 100
+                    let numValue = parseInt(value.replace('%', '')) || 0;
+                    numValue = Math.max(0, Math.min(100, numValue)); // Limitar entre 0 y 100
+                    value = numValue + '%';
+                }
+                cell.textContent = value;
+            }
+            
+            // Actualizar tarjetas después de cualquier cambio
+            updateCards();
+        }
+
+        function saveRow(btn) {
+            const row = btn.closest('tr');
+            const inputs = row.querySelectorAll('input, select');
+            
+            inputs.forEach(input => {
+                const cell = input.parentElement;
+                const cellIndex = cell.cellIndex;
+                
+                if (input.tagName === 'SELECT') {
+                    if (cellIndex === 3) { // Columna habilitado
+                        const value = input.value;
+                        cell.innerHTML = value === 'Sí' ? '<span class="status-check">✓</span> Sí' : '<span class="status-x">✕</span> No';
+                    } else {
+                        cell.textContent = input.value;
+                    }
+                } else if (input.tagName === 'INPUT') {
+                    let value = input.value;
+                    // Si es la columna de % Avance (índice 5), asegurar formato correcto
+                    if (cellIndex === 5) {
+                        let numValue = parseInt(value.replace('%', '')) || 0;
+                        numValue = Math.max(0, Math.min(100, numValue)); // Limitar entre 0 y 100
+                        value = numValue + '%';
+                    }
+                    cell.textContent = value;
+                }
+            });
+            
+            btn.innerHTML = '<span style="font-size: 14px">✎</span>';
+            btn.onclick = () => editRow(btn);
+            btn.title = "Editar";
+            
+            // Actualizar tarjetas después de guardar
+            updateCards();
+        }
+
+        function deleteRow(btn) {
+            if(confirm('¿Está seguro de eliminar esta fila?')) {
+                const row = btn.closest('tr');
+                row.remove();
+                // Actualizar tarjetas después de eliminar
+                updateCards();
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Control de Obras de Arte</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            /* Paleta Apple-inspired - Modo Claro */
+            --background-color: #f2f2f7;
+            --text-color: #1d1d1f;
+            --card-background: #ffffff;
+            --border-color: #d2d2d7;
+            --hover-color: #f5f5f7;
+            --shadow-color: rgba(0,0,0,0.06);
+            
+            /* Colores principales - Apple System Colors */
+            --primary-color: #007AFF;        /* SF Blue */
+            --success-color: #34C759;        /* SF Green */
+            --danger-color: #FF9999;         /* SF Red Suave */
+            --warning-color: #FF9500;        /* SF Orange */
+            --accent-color: #5856D6;         /* SF Purple */
+            
+            /* Colores secundarios */
+            --secondary-blue: #5AC8FA;       /* Light Blue */
+            --secondary-green: #30D158;      /* Light Green */
+            --secondary-red: #FF453A;        /* Light Red */
+            
+            /* Grises de Apple */
+            --gray-light: #F2F2F7;
+            --gray-medium: #C7C7CC;
+            --gray-dark: #8E8E93;
+            
+            /* Configuración */
+            --transition-speed: 0.25s;
+            --table-row-hover: #f2f2f7;
+            --count-color: #1d1d1f;
+            --section-header-color: #1d1d1f;
+            --legend-text-color: #1d1d1f;
+            --dropdown-text-color: #1d1d1f;
+            --main-font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        [data-theme="dark"] {
+            /* Paleta Apple-inspired - Modo Oscuro */
+            --background-color: #000000;
+            --text-color: #ffffff;
+            --card-background: #1c1c1e;
+            --border-color: #38383a;
+            --hover-color: #2c2c2e;
+            --shadow-color: rgba(0,0,0,0.5);
+            
+            /* Colores principales - Apple Dark Mode */
+            --primary-color: #0A84FF;        /* SF Blue Dark */
+            --success-color: #30D158;        /* SF Green Dark */
+            --danger-color: #FF9999;         /* SF Red Suave Dark */
+            --warning-color: #FF9F0A;        /* SF Orange Dark */
+            --accent-color: #5E5CE6;         /* SF Purple Dark */
+            
+            /* Colores secundarios oscuros */
+            --secondary-blue: #64D2FF;
+            --secondary-green: #32D74B;
+            --secondary-red: #FF6961;
+            
+            /* Grises oscuros de Apple */
+            --gray-light: #1c1c1e;
+            --gray-medium: #48484a;
+            --gray-dark: #8e8e93;
+            
+            /* Variables específicas para modo oscuro */
+            --table-row-hover: #2c2c2e;
+            --count-color: #ffffff;
+            --section-header-color: #ffffff;
+            --legend-text-color: #ffffff;
+            --dropdown-text-color: #ffffff;
+        }
+
+        * {
+            transition: background-color var(--transition-speed), 
+                      color var(--transition-speed), 
+                      border-color var(--transition-speed), 
+                      box-shadow var(--transition-speed);
+        }
+
+        body {
+            font-family: var(--main-font);
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: var(--background-color);
+            color: var(--text-color);
+        }
+        
+        /* Optimización de colores de texto */
+        * {
+            color: var(--text-color) !important;
+        }
+        
+        /* Excepciones para elementos con colores específicos */
+        .progress-segment {
+            color: white !important;
+        }
+        
+        .progress-segment.empty,
+        .segment-construidas.empty,
+        .segment-habilitadas.empty,
+        .segment-no-habilitadas.empty,
+        .segment-en-construccion.empty,
+        #segmentHabilitadas.empty {
+            color: var(--text-color) !important;
+            font-weight: 700 !important;
+            text-shadow: none !important;
+            font-size: 16px !important;
+        }
+        
+        #segmentNoHabilitadas.empty,
+        #segmentConstruidas.empty {
+            color: var(--text-color) !important;
+            font-weight: 700 !important;
+            text-shadow: none !important;
+            font-size: 16px !important;
+        }
+        
+        #segmentHabilitadas:not(.empty),
+        #segmentNoHabilitadas:not(.empty),
+        #segmentConstruidas:not(.empty),
+        .number-button.enabled,
+        .number-button.built,
+        .btn-save,
+        .btn-clear,
+        .btn-backup {
+            color: white !important;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--card-background);
+            border-radius: 10px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+        .header h1 {
+            margin: 0;
+            color: var(--text-color);
+            font-size: 2.2em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            font-family: var(--main-font);
+        }
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 24px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: background-color 0.3s;
+        }
+        .theme-toggle:hover {
+            background-color: var(--hover-color);
+        }
+
+        /* Estilos específicos para impresión */
+        @media print {
+            body {
+                background-color: white !important;
+                color: black !important;
+            }
+            .section {
+                border: 1px solid #000 !important;
+                background-color: white !important;
+                box-shadow: none !important;
+                break-inside: avoid;
+            }
+            .circle {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            button:not(.active) {
+                display: none !important;
+            }
+            .theme-toggle {
+                display: none !important;
+            }
+        }
+
+        .sections-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .button-container {
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            padding: 12px 20px;
+            font-size: 14px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            font-family: var(--main-font);
+        }
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s ease;
+        }
+        button:hover::before {
+            left: 100%;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+        }
+        .btn-habilitado {
+            background: var(--success-color);
+            color: white;
+            border: none;
+        }
+        .btn-habilitado:hover {
+            background: var(--secondary-green);
+            transform: translateY(-2px);
+        }
+        .btn-no-habilitado {
+            background: var(--danger-color);
+            color: white;
+            border: none;
+        }
+        .btn-no-habilitado:hover {
+            background: var(--secondary-red);
+            transform: translateY(-2px);
+        }
+        .btn-registrar {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+        }
+        .btn-registrar:hover {
+            background: var(--secondary-blue);
+            transform: translateY(-2px);
+        }
+        .btn-construida {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+        }
+        .btn-construida:hover {
+            background: var(--secondary-blue);
+            transform: translateY(-2px);
+        }
+        .btn-en-construccion {
+            background: var(--warning-color);
+            color: white;
+            border: none;
+        }
+        .btn-en-construccion:hover {
+            background: var(--warning-color);
+            filter: brightness(0.9);
+            transform: translateY(-2px);
+        }
+        .btn-limpiar {
+            background: var(--gray-medium);
+            color: var(--text-color);
+            border: none;
+        }
+        .btn-limpiar:hover {
+            background: var(--gray-dark);
+            transform: translateY(-2px);
+        }
+        .section {
+            min-height: 280px;
+            max-height: 400px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            padding: 20px;
+            background: var(--card-background);
+            box-shadow: 0 4px 12px var(--shadow-color);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .section:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border-color: var(--gray-medium);
+        }
+        @media (max-width: 768px) {
+            .sections-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: repeat(4, 1fr);
+                gap: 15px;
+            }
+            .section {
+                min-height: 250px;
+            }
+        }
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .sections-container {
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: 1fr 1fr;
+                gap: 15px;
+            }
+            .section {
+                min-height: 260px;
+            }
+        }
+        .section-title {
+            text-align: center;
+            font-size: 1.4em;
+            margin-bottom: 15px;
+            color: var(--text-color);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            font-family: var(--main-font);
+        }
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-color), var(--success-color));
+            border-radius: 2px;
+        }
+        .circle-container {
+            flex-grow: 1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            align-content: flex-start;
+            padding: 15px;
+            min-height: auto;
+            max-height: none;
+        }
+        .btn-construida {
+            background: linear-gradient(135deg, #42a5f5 0%, #2196F3 100%);
+            color: white;
+        }
+        .btn-construida:hover {
+            background: linear-gradient(135deg, #2196F3 0%, #1e88e5 100%);
+        }
+        .btn-en-construccion {
+            background: linear-gradient(135deg, var(--warning-color) 0%, #FF8C00 100%);
+            color: white;
+        }
+        .btn-en-construccion:hover {
+            background: linear-gradient(135deg, #FF8C00 0%, #FF7F00 100%);
+        }
+        .number-button {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            background: var(--card-background);
+            color: var(--text-color);
+            font-weight: 600;
+            font-size: 15px;
+            margin: 4px;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 1px 3px var(--shadow-color);
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+            font-family: var(--main-font);
+        }
+        .number-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 100%);
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .number-button:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+        }
+        .number-button:hover::before {
+            opacity: 1;
+        }
+        .number-button.active {
+            color: white;
+            font-weight: 600;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+        .number-button.active.habilitadas {
+            background: var(--success-color);
+            box-shadow: 0 2px 8px rgba(52, 199, 89, 0.3);
+        }
+        .number-button.active.nohabilitadas {
+            background: var(--danger-color);
+            box-shadow: 0 2px 8px rgba(255, 59, 48, 0.3);
+        }
+        .number-button.active.construidas {
+            background: var(--primary-color);
+            box-shadow: 0 2px 8px rgba(0, 122, 255, 0.3);
+        }
+        .number-button.active.enconstruccion {
+            background: var(--warning-color);
+            box-shadow: 0 2px 8px rgba(255, 149, 0, 0.3);
+        }
+        .number-button.active:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        .number-button.active.habilitadas:hover {
+            box-shadow: 0 4px 12px rgba(52, 199, 89, 0.4);
+        }
+        .number-button.active.nohabilitadas:hover {
+            box-shadow: 0 4px 12px rgba(255, 59, 48, 0.4);
+        }
+        .number-button.active.construidas:hover {
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.4);
+        }
+        .number-button.active.enconstruccion:hover {
+            box-shadow: 0 4px 12px rgba(255, 149, 0, 0.4);
+        }
+        .circle {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin: 3px;
+            border: 2px solid rgba(0,0,0,0.1);
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+        }
+        .circle::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 100%);
+            border-radius: 50%;
+            transition: opacity 0.3s ease;
+            opacity: 0;
+        }
+        .circle:hover::before {
+            opacity: 1;
+        }
+        .circle:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+        }
+        .circle.neutral {
+            background: linear-gradient(135deg, #f5f5f5 0%, #e0e0e0 100%);
+            color: var(--text-color);
+            border-color: var(--border-color);
+        }
+        .circle.habilitada {
+            background: var(--success-color);
+            border-color: var(--success-color);
+            color: white;
+            box-shadow: 0 2px 8px rgba(52, 199, 89, 0.25);
+        }
+        .circle.habilitada:hover {
+            box-shadow: 0 4px 12px rgba(52, 199, 89, 0.35);
+            transform: translateY(-1px);
+        }
+        .circle.no-habilitado {
+            background: var(--danger-color);
+            border-color: var(--danger-color);
+            color: white;
+            box-shadow: 0 2px 8px rgba(255, 59, 48, 0.25);
+        }
+        .circle.no-habilitado:hover {
+            box-shadow: 0 4px 12px rgba(255, 59, 48, 0.35);
+            transform: translateY(-1px);
+        }
+        .circle.construida {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 2px 8px rgba(0, 122, 255, 0.25);
+        }
+        .circle.construida:hover {
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.35);
+            transform: translateY(-1px);
+        }
+        .circle.en-construccion {
+            background: var(--warning-color);
+            border-color: var(--warning-color);
+            color: white;
+            box-shadow: 0 2px 8px rgba(255, 149, 0, 0.25);
+        }
+        .circle.en-construccion:hover {
+            box-shadow: 0 4px 12px rgba(255, 149, 0, 0.35);
+            transform: translateY(-1px);
+        }
+        /* Estados temporales - más opacos */
+        .circle.temp-habilitada {
+            background: linear-gradient(135deg, rgba(102, 187, 106, 0.7) 0%, rgba(76, 175, 80, 0.7) 50%, rgba(67, 160, 71, 0.7) 100%);
+            border: 2px dashed #4caf50;
+            color: white;
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.2);
+        }
+        .circle.temp-no-habilitado {
+            background: linear-gradient(135deg, rgba(239, 83, 80, 0.7) 0%, rgba(244, 67, 54, 0.7) 50%, rgba(229, 57, 53, 0.7) 100%);
+            border: 2px dashed #f44336;
+            color: white;
+            box-shadow: 0 2px 8px rgba(244, 67, 54, 0.2);
+        }
+        .circle.temp-construida {
+            background: linear-gradient(135deg, rgba(66, 165, 245, 0.7) 0%, rgba(33, 150, 243, 0.7) 50%, rgba(30, 136, 229, 0.7) 100%);
+            border: 2px dashed #2196F3;
+            color: white;
+            box-shadow: 0 2px 8px rgba(33, 150, 243, 0.2);
+        }
+        .chart-section {
+            margin: 30px 0;
+            background: var(--card-background);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+            border: 1px solid var(--border-color);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            margin: 0 auto;
+            height: 120px;
+        }
+        .progress-bar-container {
+            width: 100%;
+            margin: 20px 0;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 60px;
+            background-color: var(--hover-color);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            border: 2px solid var(--border-color);
+        }
+        .progress-segment {
+            height: 100%;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            min-width: 0;
+            border-right: 1px solid rgba(255,255,255,0.15);
+        }
+        .progress-segment:last-child {
+            border-right: none;
+        }
+        .segment-habilitadas {
+            background: linear-gradient(90deg, #66bb6a 0%, #4caf50 100%) !important;
+        }
+        .segment-no-habilitadas {
+            background: linear-gradient(90deg, #ef5350 0%, #f44336 100%) !important;
+        }
+        .segment-construidas {
+            background: linear-gradient(90deg, #42a5f5 0%, #2196F3 100%) !important;
+        }
+        .segment-en-construccion {
+            background: linear-gradient(90deg, #ff9800 0%, #f57c00 100%) !important;
+        }
+        /* Ocultar segmentos cuando tienen 0% de ancho */
+        .progress-segment[style*="width: 0%"] {
+            opacity: 0;
+            padding: 0;
+            min-width: 0;
+        }
+        .chart-legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            color: var(--text-color);
+            font-weight: 600;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+        }
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+        .legend-habilitadas { background: var(--success-color); }
+        .legend-no-habilitadas { background: var(--danger-color); }
+        .legend-construidas { background: var(--primary-color); }
+        .legend-en-construccion { background: var(--warning-color); }
+        .timeline-container {
+            margin: 20px auto;
+            padding: 20px;
+            background-color: var(--card-background);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 2px 4px var(--shadow-color);
+        }
+        .timeline-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .timeline-date {
+            font-weight: bold;
+            min-width: 200px;
+            text-align: center;
+            color: var(--text-color);
+        }
+        .button-groups {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            background-color: var(--card-background);
+            min-width: 300px;
+            box-shadow: 0 2px 10px var(--shadow-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            z-index: 1000;
+            margin-top: 5px;
+        }
+        .dropdown-content.show {
+            display: block;
+        }
+        .dropdown-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+        .dropdown-toggle {
+            cursor: pointer;
+        }
+        .pagination {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .section-header {
+            text-align: center;
+            font-weight: 700;
+            margin-top: 10px;
+            font-size: 1.6em;
+            color: var(--section-header-color);
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+            letter-spacing: 0.3px;
+        }
+
+        /* Tabla de registro */
+        .log-section {
+            margin: 30px 0;
+            background: var(--card-background);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 12px var(--shadow-color);
+            border: 1px solid var(--border-color);
+        }
+        table.log-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            font-family: var(--main-font);
+        }
+        table.log-table th, table.log-table td {
+            padding: 12px 15px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+            vertical-align: top;
+        }
+        table.log-table th {
+            background: var(--hover-color);
+            font-weight: 400;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        
+        table.log-table tbody tr:nth-child(even) {
+            background: var(--table-row-hover);
+        }
+        table.log-table tbody tr:hover {
+            background: var(--hover-color);
+            transform: scale(1.001);
+            transition: all 0.2s ease;
+        }
+        /* Botones de acción en tabla - Estilo esferas */
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+        }
+        .action-btn {
+            width: 36px;
+            height: 36px;
+            border: 2px solid var(--border-color);
+            border-radius: 50%;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            background: var(--card-background);
+            color: var(--text-color);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .action-btn:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        .action-btn.edit:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 8px 25px rgba(0, 122, 255, 0.3);
+        }
+        .action-btn.delete:hover {
+            border-color: var(--danger-color);
+            box-shadow: 0 8px 25px rgba(255, 89, 89, 0.3);
+        }
+        /* Columna de acciones con ancho fijo */
+        table.log-table th:last-child,
+        table.log-table td:last-child {
+            width: 100px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        /* Columna de fecha/hora más compacta */
+        table.log-table th:nth-child(2),
+        table.log-table td:nth-child(2) {
+            width: 150px;
+            font-size: 12px;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-weight: 400;
+            text-align: center;
+            vertical-align: middle;
+        }
+        /* Columna de número de registro */
+        table.log-table th:nth-child(1),
+        table.log-table td:nth-child(1) {
+            width: 60px;
+            font-weight: 400;
+            text-align: center;
+            vertical-align: middle;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        .obra-numbers {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 3px;
+            align-items: start;
+            justify-items: center;
+            max-width: 100%;
+        }
+        .obra-number {
+            background: #f0f0f0;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 500;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        .obra-number.habilitada { background: var(--success-color); color: white; }
+        .obra-number.no-habilitada { background: var(--danger-color); color: white; }
+        .obra-number.construida { background: var(--primary-color); color: white; }
+        .obra-number.en-construccion { background: var(--warning-color); color: white; }
+        
+        /* Contenedor de obras con mejor alineación */
+        .obras-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 4px;
+            width: 100%;
+            min-height: 40px;
+            text-align: center;
+        }
+        
+        .obras-count {
+            font-size: 12px;
+            font-weight: 400;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin-bottom: 4px;
+        }
+        
+        /* Estilo específico para texto "Ninguna" */
+        .ninguna-text {
+            color: var(--text-color);
+            opacity: 0.6;
+            font-size: 14px;
+            font-weight: 400;
+            text-align: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        /* ========== TABLERO KANBAN STYLES ========== */
+        .kanban-dashboard {
+            max-width: 1400px;
+            margin: 30px auto;
+            background: var(--card-background);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px var(--shadow-color);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .kanban-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .kanban-header h2 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .kanban-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .kanban-stat-card {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .kanban-stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .kanban-stat-label {
+            font-size: 11px;
+            opacity: 0.8;
+        }
+
+        .kanban-progress-container {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .kanban-progress-bar {
+            height: 12px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .kanban-progress-segment {
+            height: 100%;
+            float: left;
+            transition: all 0.3s ease;
+        }
+
+        .kanban-progress-segment:hover {
+            opacity: 0.8;
+            transform: scaleY(1.2);
+        }
+
+        .kanban-progress-legend {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            font-size: 12px;
+        }
+
+        .kanban-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .kanban-legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        .kanban-filters {
+            padding: 20px 30px;
+            background: var(--hover-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .kanban-filter-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .kanban-filter-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            font-weight: 500;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kanban-filter-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .kanban-filter-btn.active::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(255,255,255,0.1), rgba(255,255,255,0.3));
+            pointer-events: none;
+        }
+
+        .kanban-board {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .kanban-column {
+            background: var(--card-background);
+            border-radius: 15px;
+            box-shadow: 0 5px 20px var(--shadow-color);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            min-height: 400px;
+            border: 1px solid var(--border-color);
+        }
+
+        .kanban-column:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px var(--shadow-color);
+        }
+
+        .kanban-column-header {
+            padding: 20px;
+            font-weight: 600;
+            font-size: 16px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .kanban-column-header::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: rgba(255,255,255,0.3);
+        }
+
+        .kanban-column-count {
+            background: rgba(255,255,255,0.2);
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .kanban-column-content {
+            padding: 20px;
+            min-height: 300px;
+        }
+
+        .kanban-work-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .kanban-work-item {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+
+        .kanban-work-item:hover {
+            transform: scale(1.15) rotate(5deg);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        .kanban-work-item:active {
+            transform: scale(0.95);
+        }
+
+        .kanban-work-item::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: -3px;
+            right: -3px;
+            bottom: -3px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, rgba(255,255,255,0.3), rgba(255,255,255,0.1));
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .kanban-work-item:hover::before {
+            opacity: 1;
+        }
+
+        /* Colores específicos por estado para Kanban */
+        .kanban-habilitadas {
+            background: linear-gradient(135deg, var(--success-color), #20c997);
+        }
+
+        .kanban-no-habilitadas {
+            background: linear-gradient(135deg, var(--danger-color), #e74c3c);
+        }
+
+        .kanban-construidas {
+            background: linear-gradient(135deg, var(--primary-color), #0056b3);
+        }
+
+        .kanban-en-construccion {
+            background: linear-gradient(135deg, var(--warning-color), #f39c12);
+        }
+
+        .kanban-filter-btn.kanban-habilitadas {
+            background: linear-gradient(135deg, var(--success-color), #20c997);
+            color: white;
+        }
+
+        .kanban-filter-btn.kanban-no-habilitadas {
+            background: linear-gradient(135deg, var(--danger-color), #e74c3c);
+            color: white;
+        }
+
+        .kanban-filter-btn.kanban-construidas {
+            background: linear-gradient(135deg, var(--primary-color), #0056b3);
+            color: white;
+        }
+
+        .kanban-filter-btn.kanban-en-construccion {
+            background: linear-gradient(135deg, var(--warning-color), #f39c12);
+            color: white;
+        }
+
+        .kanban-empty-state {
+            text-align: center;
+            color: var(--gray-dark);
+            font-style: italic;
+            margin-top: 50px;
+        }
+
+        .kanban-tooltip {
+            position: absolute;
+            background: white;
+            color: #000;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        @media (max-width: 768px) {
+            .kanban-board {
+                grid-template-columns: 1fr;
+                padding: 15px;
+            }
+            
+            .kanban-header {
+                padding: 20px 15px;
+            }
+            
+            .kanban-header h2 {
+                font-size: 22px;
+            }
+            
+            .kanban-filter-buttons {
+                justify-content: center;
+            }
+            
+            .kanban-filter-btn {
+                padding: 8px 16px;
+                font-size: 11px;
+            }
+        }
+        .btn-save-log {
+            background: linear-gradient(135deg, #34C759 0%, #248A3D 100%);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 4px 15px rgba(52, 199, 89, 0.3);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-right: 10px;
+        }
+        .btn-save-log:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(52, 199, 89, 0.4);
+        }
+        .log-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-clear-log { 
+            background: linear-gradient(135deg, #8E8E93 0%, #636366 100%);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 4px 15px rgba(142, 142, 147, 0.3);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-clear-log:hover { 
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(142, 142, 147, 0.4);
+        }
+        .btn-save {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+            color: white;
+            font-size: 16px;
+            padding: 15px 30px;
+            margin: 20px auto;
+            display: block;
+            border-radius: 30px;
+            box-shadow: 0 4px 12px rgba(255, 152, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-save:hover {
+            background: linear-gradient(135deg, #f57c00 0%, #ef6c00 100%);
+            box-shadow: 0 6px 20px rgba(255, 152, 0, 0.4);
+        }
+        .btn-save:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .btn-clear {
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+            color: white;
+            font-size: 16px;
+            padding: 15px 30px;
+            margin: 10px auto 20px auto;
+            display: block;
+            border-radius: 30px;
+            box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3);
+            position: relative;
+            overflow: hidden;
+            border: none;
+            cursor: pointer;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-clear:hover {
+            background: linear-gradient(135deg, #d32f2f 0%, #c62828 100%);
+            box-shadow: 0 6px 20px rgba(244, 67, 54, 0.4);
+            transform: translateY(-2px);
+        }
+        .btn-clear:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(244, 67, 54, 0.3);
+        }
+        .backup-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .backup-status.show {
+            opacity: 1;
+        }
+        .backup-controls {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .btn-backup {
+            background: linear-gradient(135deg, #9c27b0 0%, #673ab7 100%);
+            color: white;
+            font-size: 12px;
+            padding: 8px 15px;
+        }
+        .btn-backup:hover {
+            background: linear-gradient(135deg, #673ab7 0%, #3f51b5 100%);
+        }
+        @media print {
+            .log-section { page-break-before: always; }
+            .btn-save { display: none !important; }
+            .backup-status { display: none !important; }
+            .backup-controls { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Control de Obras de Arte</h1>
+        <button id="themeToggle" class="theme-toggle" onclick="toggleTheme()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></button>
+    </div>
+
+    <div class="chart-section">
+        <h2 class="section-header">Estado General de Obras</h2>
+        <div class="chart-container">
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar">
+                    <div class="progress-segment segment-habilitadas" id="segmentHabilitadas" style="width: 0%;"></div>
+                    <div class="progress-segment segment-no-habilitadas" id="segmentNoHabilitadas" style="width: 100%;"></div>
+                    <div class="progress-segment segment-construidas" id="segmentConstruidas" style="width: 0%;"></div>
+                    <div class="progress-segment segment-en-construccion" id="segmentEnConstruccion" style="width: 0%;"></div>
+                </div>
+            </div>
+            <div class="chart-legend">
+                <div class="legend-item">
+                    <div class="legend-color legend-habilitadas"></div>
+                    <span>Habilitadas (<span id="legend-habilitadas-count">0</span>)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color legend-no-habilitadas"></div>
+                    <span>No Habilitadas (<span id="legend-no-habilitadas-count">0</span>)</span>
+                </div>
+				<div class="legend-item">
+					<div class="legend-color legend-construidas"></div>
+					<span>Construidas (<span id="legend-construidas-count">0</span>)</span>
+				</div>
+				<div class="legend-item">
+					<div class="legend-color legend-en-construccion"></div>
+					<span>En Construcción (<span id="legend-en-construccion-count">0</span>)</span>
+				</div>
+			</div>
+		</div>
+	</div>
+
+
+    <div class="button-groups" style="display: flex; justify-content: center; gap: 20px; margin-bottom: 20px;">
+        <div class="dropdown">
+            <button class="btn-habilitado dropdown-toggle" onclick="toggleDropdown('habilitadas')">+ Obras Habilitadas</button>
+            <div id="habilitadasDropdown" class="dropdown-content"></div>
+        </div>
+        <div class="dropdown">
+            <button class="btn-no-habilitado dropdown-toggle" onclick="toggleDropdown('nohabilitadas')">+ Obras No Habilitadas</button>
+            <div id="nohabilitadasDropdown" class="dropdown-content"></div>
+        </div>
+        <div class="dropdown">
+            <button class="btn-construida dropdown-toggle" onclick="toggleDropdown('construidas')">+ Obras Construidas</button>
+            <div id="construidasDropdown" class="dropdown-content"></div>
+        </div>
+        <div class="dropdown">
+            <button class="btn-en-construccion dropdown-toggle" onclick="toggleDropdown('enconstruccion')">+ Obras en Construcción</button>
+            <div id="enconstruccionDropdown" class="dropdown-content"></div>
+        </div>
+    </div>
+    <div class="sections-container">
+        <div class="section">
+            <div class="section-title">Obras de Arte Habilitadas (<span id="enabled-count" style="color: var(--count-color)">0</span>)</div>
+            <div class="circle-container" id="enabled-circles"></div>
+        </div>
+        <div class="section">
+            <div class="section-title">Obras de Arte No Habilitadas (<span id="disabled-count" style="color: var(--count-color)">0</span>)</div>
+            <div class="circle-container" id="disabled-circles"></div>
+        </div>
+        <div class="section">
+            <div class="section-title">Obras de Arte Construidas (<span id="built-count" style="color: var(--count-color)">0</span>)</div>
+            <div class="circle-container" id="built-circles"></div>
+        </div>
+        <div class="section">
+            <div class="section-title">Obras de Arte en Construcción (<span id="inConstruction-count" style="color: var(--count-color)">0</span>)</div>
+            <div class="circle-container" id="inConstruction-circles"></div>
+        </div>
+    </div>
+
+    <div class="log-section">
+        <h2 class="section-header">Registro de Estados</h2>
+        <div class="log-controls">
+            <button class="btn-save-log" onclick="saveCurrentStateToLog()">
+                💾 Registrar
+            </button>
+            <button class="btn-limpiar btn-clear-log" onclick="clearLog()">
+                🗑️ Limpiar Registro
+            </button>
+        </div>
+        <table class="log-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Fecha/Hora</th>
+                    <th>Habilitadas</th>
+                    <th>No Habilitadas</th>
+                    <th>Construidas</th>
+                    <th>En Construcción</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+        </table>
+    </div>
+
+    <div id="backupStatus" class="backup-status"></div>
+
+    <!-- ========== TABLERO KANBAN ========== -->
+    <div class="kanban-dashboard">
+        <div class="kanban-header">
+            <h2>Tablero Kanban - Estado General de Obras</h2>
+            
+            <div class="kanban-stats">
+                <div class="kanban-stat-card">
+                    <div class="kanban-stat-number" id="kanban-total">20</div>
+                    <div class="kanban-stat-label">TOTAL OBRAS</div>
+                </div>
+                <div class="kanban-stat-card">
+                    <div class="kanban-stat-number" id="kanban-habilitadas">0</div>
+                    <div class="kanban-stat-label">HABILITADAS</div>
+                </div>
+                <div class="kanban-stat-card">
+                    <div class="kanban-stat-number" id="kanban-no-habilitadas">0</div>
+                    <div class="kanban-stat-label">NO HABILITADAS</div>
+                </div>
+                <div class="kanban-stat-card">
+                    <div class="kanban-stat-number" id="kanban-construidas">0</div>
+                    <div class="kanban-stat-label">CONSTRUIDAS</div>
+                </div>
+                <div class="kanban-stat-card">
+                    <div class="kanban-stat-number" id="kanban-en-construccion">0</div>
+                    <div class="kanban-stat-label">EN CONSTRUCCIÓN</div>
+                </div>
+            </div>
+
+            <div class="kanban-progress-container">
+                <div class="kanban-progress-bar" id="kanban-progress-bar">
+                    <!-- Progress segments will be generated dynamically -->
+                </div>
+                <div class="kanban-progress-legend" id="kanban-progress-legend">
+                    <!-- Legend items will be generated dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <div class="kanban-filters">
+            <div class="kanban-filter-buttons">
+                <button class="kanban-filter-btn kanban-habilitadas active" data-kanban-filter="all">TODAS LAS OBRAS</button>
+                <button class="kanban-filter-btn kanban-habilitadas" data-kanban-filter="habilitadas">OBRAS HABILITADAS</button>
+                <button class="kanban-filter-btn kanban-no-habilitadas" data-kanban-filter="no-habilitadas">OBRAS NO HABILITADAS</button>
+                <button class="kanban-filter-btn kanban-construidas" data-kanban-filter="construidas">OBRAS CONSTRUIDAS</button>
+                <button class="kanban-filter-btn kanban-en-construccion" data-kanban-filter="en-construccion">OBRAS EN CONSTRUCCIÓN</button>
+            </div>
+        </div>
+
+        <div class="kanban-board">
+            <div class="kanban-column" data-column="habilitadas">
+                <div class="kanban-column-header kanban-habilitadas">
+                    <span>OBRAS DE ARTE HABILITADAS</span>
+                    <span class="kanban-column-count" id="kanban-count-habilitadas">0</span>
+                </div>
+                <div class="kanban-column-content">
+                    <div class="kanban-work-grid" id="kanban-grid-habilitadas">
+                        <!-- Works will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="kanban-column" data-column="no-habilitadas">
+                <div class="kanban-column-header kanban-no-habilitadas">
+                    <span>OBRAS DE ARTE NO HABILITADAS</span>
+                    <span class="kanban-column-count" id="kanban-count-no-habilitadas">0</span>
+                </div>
+                <div class="kanban-column-content">
+                    <div class="kanban-work-grid" id="kanban-grid-no-habilitadas">
+                        <!-- Works will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="kanban-column" data-column="construidas">
+                <div class="kanban-column-header kanban-construidas">
+                    <span>OBRAS DE ARTE CONSTRUIDAS</span>
+                    <span class="kanban-column-count" id="kanban-count-construidas">0</span>
+                </div>
+                <div class="kanban-column-content">
+                    <div class="kanban-work-grid" id="kanban-grid-construidas">
+                        <!-- Works will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="kanban-column" data-column="en-construccion">
+                <div class="kanban-column-header kanban-en-construccion">
+                    <span>OBRAS DE ARTE EN CONSTRUCCIÓN</span>
+                    <span class="kanban-column-count" id="kanban-count-en-construccion">0</span>
+                </div>
+                <div class="kanban-column-content">
+                    <div class="kanban-work-grid" id="kanban-grid-en-construccion">
+                        <!-- Works will be populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="kanban-tooltip" id="kanban-tooltip"></div>
+
+    <script>
+        // Estado de números (guardado)
+        const numbersState = {
+            enabled: new Set(),
+            disabled: new Set(),
+            built: new Set(),
+            inConstruction: new Set()
+        };
+
+        // Estado temporal (antes de guardar)
+        const tempState = {
+            enabled: new Set(),
+            disabled: new Set(),
+            built: new Set(),
+            inConstruction: new Set()
+        };
+
+        // Inicializar todas las obras como "no habilitadas"
+        function initializeAsDisabled() {
+            // Solo inicializar si no hay datos ya cargados
+            if (numbersState.enabled.size === 0 && numbersState.disabled.size === 0 && numbersState.built.size === 0 && numbersState.inConstruction.size === 0) {
+                for (let i = 1; i <= 20; i++) {
+                    numbersState.disabled.add(i);
+                    tempState.disabled.add(i);
+                }
+                console.log('Sistema inicializado: todas las obras como no habilitadas');
+            } else {
+                console.log('Sistema ya tiene datos cargados, no inicializando');
+            }
+        }
+
+        // Función para sincronizar tempState con numbersState
+        function syncTempStateWithSaved() {
+            tempState.enabled.clear();
+            tempState.disabled.clear();
+            tempState.built.clear();
+            tempState.inConstruction.clear();
+            
+            numbersState.enabled.forEach(num => tempState.enabled.add(num));
+            numbersState.disabled.forEach(num => tempState.disabled.add(num));
+            numbersState.built.forEach(num => tempState.built.add(num));
+            numbersState.inConstruction.forEach(num => tempState.inConstruction.add(num));
+        }
+
+        function updateTempProgressBar() {
+            updateProgressBarDisplay(tempState);
+            console.log('Actualizando barra temporal con:', {
+                habilitadas: tempState.enabled.size,
+                noHabilitadas: tempState.disabled.size,
+                construidas: tempState.built.size
+            });
+        }
+
+        function updateProgressBar() {
+            updateProgressBarDisplay(numbersState);
+            console.log('Actualizando barra principal con:', {
+                habilitadas: numbersState.enabled.size,
+                noHabilitadas: numbersState.disabled.size,
+                construidas: numbersState.built.size
+            });
+        }
+
+        // Función para sincronizar tempState hacia numbersState (guardar cambios permanentemente)
+        function saveTempStateToMain() {
+            console.log('🔄 Sincronizando tempState hacia numbersState...');
+            console.log('📊 TempState antes:', {
+                enabled: [...tempState.enabled],
+                disabled: [...tempState.disabled],
+                built: [...tempState.built],
+                inConstruction: [...tempState.inConstruction]
+            });
+            
+            numbersState.enabled.clear();
+            numbersState.disabled.clear();
+            numbersState.built.clear();
+            numbersState.inConstruction.clear();
+            
+            tempState.enabled.forEach(num => numbersState.enabled.add(num));
+            tempState.disabled.forEach(num => numbersState.disabled.add(num));
+            tempState.built.forEach(num => numbersState.built.add(num));
+            tempState.inConstruction.forEach(num => numbersState.inConstruction.add(num));
+            
+            console.log('📊 NumbersState después:', {
+                enabled: [...numbersState.enabled],
+                disabled: [...numbersState.disabled],
+                built: [...numbersState.built],
+                inConstruction: [...numbersState.inConstruction]
+            });
+            
+            // Actualizar la barra principal con los nuevos datos
+            updateProgressBar();
+            
+            // Hacer backup manual (opcional, se elimina automático)
+            // createAutoBackup(); // Eliminado
+        }
+
+        function updateProgressBarDisplay(state) {
+            const segmentHabilitadas = document.getElementById('segmentHabilitadas');
+            const segmentNoHabilitadas = document.getElementById('segmentNoHabilitadas');
+            const segmentConstruidas = document.getElementById('segmentConstruidas');
+            const segmentEnConstruccion = document.getElementById('segmentEnConstruccion');
+            
+            // Verificar que los elementos existen
+            if (!segmentHabilitadas || !segmentNoHabilitadas || !segmentConstruidas || !segmentEnConstruccion) {
+                console.error('No se encontraron los elementos de la barra de progreso');
+                return;
+            }
+            
+            const habilitadasCount = state.enabled.size;
+            const noHabilitadasCount = state.disabled.size; 
+            const construidasCount = state.built.size;
+            const enConstruccionCount = state.inConstruction.size;
+            const totalCount = 20; // Total de obras
+            
+            // Calcular porcentajes
+            const habilitadasPercent = (habilitadasCount / totalCount) * 100;
+            const noHabilitadasPercent = (noHabilitadasCount / totalCount) * 100;
+            const construidasPercent = (construidasCount / totalCount) * 100;
+            const enConstruccionPercent = (enConstruccionCount / totalCount) * 100;
+            
+            console.log('Actualizando barra de progreso proporcional:', {
+                habilitadas: `${habilitadasCount} (${habilitadasPercent.toFixed(0)}%)`,
+                noHabilitadas: `${noHabilitadasCount} (${noHabilitadasPercent.toFixed(0)}%)`,
+                construidas: `${construidasCount} (${construidasPercent.toFixed(0)}%)`,
+                enConstruccion: `${enConstruccionCount} (${enConstruccionPercent.toFixed(0)}%)`
+            });
+            
+            // Actualizar anchos y contenido
+            segmentHabilitadas.style.width = habilitadasPercent + '%';
+            segmentNoHabilitadas.style.width = noHabilitadasPercent + '%';
+            segmentConstruidas.style.width = construidasPercent + '%';
+            segmentEnConstruccion.style.width = enConstruccionPercent + '%';
+            
+            // Actualizar leyenda CON porcentajes
+            const legendHabilitadas = document.getElementById('legend-habilitadas-count');
+            const legendNoHabilitadas = document.getElementById('legend-no-habilitadas-count');
+            const legendConstruidas = document.getElementById('legend-construidas-count');
+            const legendEnConstruccion = document.getElementById('legend-en-construccion-count');
+            
+            if (legendHabilitadas) legendHabilitadas.textContent = `${habilitadasCount} - ${habilitadasPercent.toFixed(0)}%`;
+            if (legendNoHabilitadas) legendNoHabilitadas.textContent = `${noHabilitadasCount} - ${noHabilitadasPercent.toFixed(0)}%`;
+            if (legendConstruidas) legendConstruidas.textContent = `${construidasCount} - ${construidasPercent.toFixed(0)}%`;
+            if (legendEnConstruccion) legendEnConstruccion.textContent = `${enConstruccionCount} - ${enConstruccionPercent.toFixed(0)}%`;
+            
+            console.log('Barra de progreso proporcional actualizada exitosamente');
+        }
+
+        function arraysEqual(a, b) {
+            return a.length === b.length && a.every(val => b.includes(val));
+        }
+
+        function createNumberGrid(containerId, type) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            // Mostrar TODOS los números del 1 al 20
+            for (let i = 1; i <= 20; i++) {
+                const button = document.createElement('button');
+                button.className = 'number-button';
+                button.textContent = i;
+                
+                // Verificar estado temporal primero, luego estado guardado
+                const isTempEnabled = tempState.enabled.has(i);
+                const isTempDisabled = tempState.disabled.has(i);
+                const isTempBuilt = tempState.built.has(i);
+                const isTempInConstruction = tempState.inConstruction.has(i);
+                
+                const isSavedEnabled = numbersState.enabled.has(i);
+                const isSavedDisabled = numbersState.disabled.has(i);
+                const isSavedBuilt = numbersState.built.has(i);
+                const isSavedInConstruction = numbersState.inConstruction.has(i);
+                
+                // Determinar el estado efectivo (temporal tiene prioridad)
+                let isEffectiveEnabled = isTempEnabled || (isSavedEnabled && !isTempDisabled && !isTempBuilt && !isTempInConstruction);
+                let isEffectiveDisabled = isTempDisabled || (isSavedDisabled && !isTempEnabled && !isTempBuilt && !isTempInConstruction);
+                let isEffectiveBuilt = isTempBuilt || (isSavedBuilt && !isTempEnabled && !isTempDisabled && !isTempInConstruction);
+                let isEffectiveInConstruction = isTempInConstruction || (isSavedInConstruction && !isTempEnabled && !isTempDisabled && !isTempBuilt);
+                
+                // Si no está en ningún estado específico, por defecto es "no habilitado"
+                if (!isEffectiveEnabled && !isEffectiveDisabled && !isEffectiveBuilt && !isEffectiveInConstruction) {
+                    isEffectiveDisabled = true;
+                }
+                
+                // Aplicar estilos según el estado ACTUAL (no según el tipo del dropdown)
+                if (isEffectiveEnabled) {
+                    button.classList.add('active', 'habilitadas'); // Verde
+                } else if (isEffectiveBuilt) {
+                    button.classList.add('active', 'construidas'); // Azul
+                } else if (isEffectiveInConstruction) {
+                    button.classList.add('active', 'enconstruccion'); // Naranja
+                } else if (isEffectiveDisabled) {
+                    button.classList.add('active', 'nohabilitadas'); // Rojo
+                }
+                
+                button.onclick = () => toggleNumber(i, type);
+                container.appendChild(button);
+            }
+        }
+
+        function toggleNumber(num, type) {
+            // Limpiar del estado temporal
+            tempState.enabled.delete(num);
+            tempState.disabled.delete(num);
+            tempState.built.delete(num);
+            tempState.inConstruction.delete(num);
+            
+            // Agregar al nuevo estado temporal
+            if (type === 'habilitadas') {
+                tempState.enabled.add(num);
+            } else if (type === 'nohabilitadas') {
+                tempState.disabled.add(num);
+            } else if (type === 'construidas') {
+                tempState.built.add(num);
+            } else if (type === 'enconstruccion') {
+                tempState.inConstruction.add(num);
+            }
+            
+            // Actualizar vistas inmediatamente con el estado temporal
+            updateCircles();
+            createNumberGrid('habilitadasDropdown', 'habilitadas');
+            createNumberGrid('nohabilitadasDropdown', 'nohabilitadas');
+            createNumberGrid('construidasDropdown', 'construidas');
+            createNumberGrid('enconstruccionDropdown', 'enconstruccion');
+            
+            // Actualizar el tablero Kanban
+            updateKanbanBoard();
+        }
+
+        function toggleDropdown(type) {
+            const dropdowns = document.querySelectorAll('.dropdown-content');
+            dropdowns.forEach(d => { if (d.id !== `${type}Dropdown`) d.classList.remove('show'); });
+            const dropdown = document.getElementById(`${type}Dropdown`);
+            createNumberGrid(`${type}Dropdown`, type);
+            dropdown.classList.toggle('show');
+        }
+
+        window.onclick = function(event) {
+            if (!event.target.matches('.dropdown-toggle')) {
+                const dropdowns = document.querySelectorAll('.dropdown-content');
+                dropdowns.forEach(d => d.classList.remove('show'));
+            }
+        }
+
+        function updateCircles() {
+            // Usar tempState para mostrar el estado actual (incluye cambios temporales)
+            document.getElementById('enabled-count').textContent = tempState.enabled.size;
+            document.getElementById('disabled-count').textContent = tempState.disabled.size;
+            document.getElementById('built-count').textContent = tempState.built.size;
+            document.getElementById('inConstruction-count').textContent = tempState.inConstruction.size;
+            const enabledContainer = document.getElementById('enabled-circles');
+            const disabledContainer = document.getElementById('disabled-circles');
+            const builtContainer = document.getElementById('built-circles');
+            const inConstructionContainer = document.getElementById('inConstruction-circles');
+            enabledContainer.innerHTML = '';
+            disabledContainer.innerHTML = '';
+            builtContainer.innerHTML = '';
+            inConstructionContainer.innerHTML = '';
+            
+            // Crear cada esfera una sola vez y colocarla en la sección correcta
+            for (let i = 1; i <= 20; i++) {
+                const circle = document.createElement('div');
+                circle.className = 'circle';
+                circle.textContent = i;
+                
+                // Determinar el estado actual (usar tempState como fuente principal)
+                let currentState = null;
+                if (tempState.enabled.has(i)) {
+                    currentState = 'enabled';
+                    circle.classList.add('habilitada');
+                } else if (tempState.disabled.has(i)) {
+                    currentState = 'disabled';
+                    circle.classList.add('no-habilitado');
+                } else if (tempState.built.has(i)) {
+                    currentState = 'built';
+                    circle.classList.add('construida');
+                } else if (tempState.inConstruction.has(i)) {
+                    currentState = 'inConstruction';
+                    circle.classList.add('en-construccion');
+                } else {
+                    // Por defecto va a "No Habilitado"
+                    currentState = 'disabled';
+                    circle.classList.add('no-habilitado');
+                }
+                
+                // Colocar la esfera en la sección correspondiente
+                if (currentState === 'enabled') {
+                    enabledContainer.appendChild(circle);
+                } else if (currentState === 'built') {
+                    builtContainer.appendChild(circle);
+                } else if (currentState === 'inConstruction') {
+                    inConstructionContainer.appendChild(circle);
+                } else {
+                    // Por defecto y para 'disabled' va a la sección "No Habilitado"
+                    disabledContainer.appendChild(circle);
+                }
+            }
+            // Actualizar barra de progreso temporal
+            updateTempProgressBar();
+        }
+
+        // Registro de cambios
+        const logEntries = [];
+        let autoBackupInterval;
+        let backupCounter = 0;
+
+        // Sistema de respaldos automáticos
+        function initAutoBackup() {
+            // Cargar último respaldo al iniciar
+            loadLastBackup();
+            
+            // Configurar respaldo automático cada 30 minutos (1800000 ms)
+            autoBackupInterval = setInterval(() => {
+                createAutoBackup();
+            }, 1800000); // 30 minutos
+            
+            showBackupStatus('🔄 Sistema de respaldo activado (cada 30 min)', 3000);
+        }
+
+        function createAutoBackup() {
+            const backupData = {
+                timestamp: new Date().toISOString(),
+                type: 'auto',
+                numbersState: {
+                    enabled: [...numbersState.enabled],
+                    disabled: [...numbersState.disabled],
+                    built: [...numbersState.built]
+                },
+                tempState: {
+                    enabled: [...tempState.enabled],
+                    disabled: [...tempState.disabled],
+                    built: [...tempState.built]
+                },
+                logEntries: [...logEntries],
+                backupId: ++backupCounter
+            };
+            
+            localStorage.setItem('obras_backup_' + Date.now(), JSON.stringify(backupData));
+            localStorage.setItem('obras_last_backup', JSON.stringify(backupData));
+            
+            // Mantener solo los últimos 10 respaldos automáticos
+            cleanOldBackups();
+            
+            showBackupStatus('✅ Respaldo automático guardado: ' + new Date().toLocaleTimeString(), 3000);
+            addLog('SISTEMA', 'Respaldo automático creado');
+        }
+
+        function createManualBackup() {
+            const backupData = {
+                timestamp: new Date().toISOString(),
+                type: 'manual',
+                numbersState: {
+                    enabled: [...numbersState.enabled],
+                    disabled: [...numbersState.disabled],
+                    built: [...numbersState.built]
+                },
+                tempState: {
+                    enabled: [...tempState.enabled],
+                    disabled: [...tempState.disabled],
+                    built: [...tempState.built]
+                },
+                logEntries: [...logEntries],
+                backupId: ++backupCounter
+            };
+            
+            localStorage.setItem('obras_manual_' + Date.now(), JSON.stringify(backupData));
+            showBackupStatus('✅ Respaldo manual creado: ' + new Date().toLocaleTimeString(), 4000);
+            addLog('USUARIO', 'Respaldo manual creado');
+        }
+
+        function loadLastBackup() {
+            const lastBackup = localStorage.getItem('obras_last_backup');
+            if (lastBackup) {
+                try {
+                    const data = JSON.parse(lastBackup);
+                    const backupDate = new Date(data.timestamp);
+                    const now = new Date();
+                    const hoursDiff = (now - backupDate) / (1000 * 60 * 60);
+                    
+                    if (hoursDiff < 24) { // Solo cargar si es de las últimas 24 horas
+                        restoreFromBackup(data);
+                        showBackupStatus('🔄 Datos restaurados desde respaldo: ' + backupDate.toLocaleString(), 5000);
+                        addLog('SISTEMA', 'Datos restaurados desde respaldo del ' + backupDate.toLocaleString());
+                    }
+                } catch (e) {
+                    console.error('Error cargando respaldo:', e);
+                }
+            }
+        }
+
+        function loadBackup() {
+            const backups = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.startsWith('obras_backup_') || key.startsWith('obras_manual_')) {
+                    try {
+                        const data = JSON.parse(localStorage.getItem(key));
+                        backups.push({key, ...data});
+                    } catch (e) {
+                        console.error('Error leyendo respaldo:', e);
+                    }
+                }
+            }
+            
+            if (backups.length === 0) {
+                alert('No hay respaldos disponibles');
+                return;
+            }
+            
+            backups.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            
+            let message = 'Selecciona un respaldo:\n\n';
+            backups.forEach((backup, index) => {
+                const date = new Date(backup.timestamp).toLocaleString();
+                const type = backup.type === 'manual' ? 'Manual' : 'Automático';
+                message += `${index + 1}. ${type} - ${date}\n`;
+            });
+            
+            const selection = prompt(message + '\nIngresa el número del respaldo:');
+            const index = parseInt(selection) - 1;
+            
+            if (index >= 0 && index < backups.length) {
+                restoreFromBackup(backups[index]);
+                showBackupStatus('✅ Respaldo cargado: ' + new Date(backups[index].timestamp).toLocaleString(), 4000);
+                addLog('USUARIO', 'Respaldo cargado manualmente');
+            }
+        }
+
+        function restoreFromBackup(data) {
+            // Restaurar estados
+            numbersState.enabled.clear();
+            numbersState.disabled.clear();
+            numbersState.built.clear();
+            
+            data.numbersState.enabled.forEach(num => numbersState.enabled.add(num));
+            data.numbersState.disabled.forEach(num => numbersState.disabled.add(num));
+            data.numbersState.built.forEach(num => numbersState.built.add(num));
+            
+            // Sincronizar tempState con el estado guardado restaurado
+            syncTempStateWithSaved();
+            
+            // Restaurar log
+            logEntries.length = 0;
+            logEntries.push(...data.logEntries);
+            
+            // Actualizar interfaz
+            updateCircles();
+            updateTempProgressBar();
+            renderLog();
+            createNumberGrid('habilitadasDropdown', 'habilitadas');
+            createNumberGrid('nohabilitadasDropdown', 'nohabilitadas');
+            createNumberGrid('construidasDropdown', 'construidas');
+        }
+
+        function exportBackup() {
+            const backupData = {
+                timestamp: new Date().toISOString(),
+                type: 'export',
+                numbersState: {
+                    enabled: [...numbersState.enabled],
+                    disabled: [...numbersState.disabled],
+                    built: [...numbersState.built]
+                },
+                tempState: {
+                    enabled: [...tempState.enabled],
+                    disabled: [...tempState.disabled],
+                    built: [...tempState.built]
+                },
+                logEntries: [...logEntries]
+            };
+            
+            const dataStr = JSON.stringify(backupData, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `obras_backup_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+            
+            showBackupStatus('📁 Archivo de respaldo descargado', 3000);
+        }
+
+        function importBackup() {
+            document.getElementById('fileInput').click();
+        }
+
+        function handleFileImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    restoreFromBackup(data);
+                    showBackupStatus('✅ Respaldo importado correctamente', 4000);
+                    addLog('USUARIO', 'Respaldo importado desde archivo');
+                } catch (error) {
+                    alert('Error al importar el archivo: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function cleanOldBackups() {
+            const autoBackups = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key.startsWith('obras_backup_')) {
+                    autoBackups.push(key);
+                }
+            }
+            
+            // Mantener solo los últimos 10 respaldos automáticos
+            if (autoBackups.length > 10) {
+                autoBackups.sort();
+                for (let i = 0; i < autoBackups.length - 10; i++) {
+                    localStorage.removeItem(autoBackups[i]);
+                }
+            }
+        }
+
+        function showBackupStatus(message, duration = 3000) {
+            const status = document.getElementById('backupStatus');
+            status.textContent = message;
+            status.classList.add('show');
+            setTimeout(() => {
+                status.classList.remove('show');
+            }, duration);
+        }
+        function addLog(source, description, habilitadas = null, noHabilitadas = null, construidas = null, enConstruccion = null) {
+            console.log('📋 ADDLOG LLAMADO:', { source, description });
+            
+            const ts = new Date();
+            const entry = { 
+                ts, 
+                source, 
+                description,
+                fecha: ts.toLocaleString(),
+                habilitadas: habilitadas || [...numbersState.enabled],
+                noHabilitadas: noHabilitadas || [...numbersState.disabled],
+                construidas: construidas || [...numbersState.built],
+                enConstruccion: enConstruccion || [...numbersState.inConstruction]
+            };
+            
+            console.log('📝 Entry creado:', entry);
+            
+            logEntries.push(entry);
+            console.log('📊 Total de entradas:', logEntries.length);
+            
+            console.log('🎨 Llamando renderLog...');
+            renderLog();
+            
+            console.log('✅ AddLog completado');
+        }
+
+        function saveCurrentStateToLog() {
+            console.log('🔄 INICIANDO GUARDADO DE REGISTRO...');
+            
+            try {
+                // Debug: verificar que las funciones existen
+                console.log('🔍 Verificando funciones:', {
+                    saveTempStateToMain: typeof saveTempStateToMain,
+                    addLog: typeof addLog,
+                    showBackupStatus: typeof showBackupStatus
+                });
+                
+                // Primero sincronizar tempState a numbersState
+                console.log('📝 Sincronizando tempState a numbersState...');
+                saveTempStateToMain();
+                
+                // Obtener datos del estado guardado
+                const habilitadas = [...numbersState.enabled];
+                const noHabilitadas = [...numbersState.disabled];
+                const construidas = [...numbersState.built];
+                const enConstruccion = [...numbersState.inConstruction];
+                
+                console.log('📊 Estados obtenidos:', { 
+                    habilitadas: habilitadas.length, 
+                    noHabilitadas: noHabilitadas.length, 
+                    construidas: construidas.length, 
+                    enConstruccion: enConstruccion.length 
+                });
+                
+                const now = new Date();
+                const fechaHora = now.toLocaleString();
+                const description = `Registro manual - H:${habilitadas.length}, NH:${noHabilitadas.length}, C:${construidas.length}, EC:${enConstruccion.length} | ${fechaHora}`;
+                
+                console.log('� Descripción:', description);
+                
+                // Llamar addLog
+                console.log('📋 Llamando addLog...');
+                addLog('USUARIO', description, habilitadas, noHabilitadas, construidas, enConstruccion);
+                
+                console.log('✅ REGISTRO GUARDADO EXITOSAMENTE');
+                alert('✅ Registro guardado exitosamente');
+                
+            } catch (error) {
+                console.error('❌ ERROR AL GUARDAR REGISTRO:', error);
+                alert('❌ Error al guardar registro: ' + error.message);
+            }
+        }
+
+        function renderLog() {
+            console.log('🎨 RENDERLOG INICIADO');
+            console.log('📊 Entradas a renderizar:', logEntries.length);
+            
+            const tbody = document.getElementById('logBody');
+            if (!tbody) {
+                console.error('❌ No se encontró elemento logBody');
+                return;
+            }
+            
+            console.log('🧹 Limpiando tabla...');
+            tbody.innerHTML = '';
+            
+            if (logEntries.length === 0) {
+                console.log('📭 No hay entradas que mostrar');
+                return;
+            }
+            
+            console.log('🔄 Procesando entradas...');
+            logEntries.slice().reverse().forEach((entry, idx) => {
+                console.log(`🔸 Procesando entrada ${idx + 1}:`, entry);
+                const tr = document.createElement('tr');
+                
+                // Número de registro
+                const indexCell = document.createElement('td');
+                indexCell.textContent = logEntries.length - idx;
+                
+                // Fecha
+                const dateCell = document.createElement('td');
+                dateCell.textContent = entry.ts.toLocaleString();
+                
+                // Habilitadas
+                const habilitadasCell = document.createElement('td');
+                if (entry.habilitadas && entry.habilitadas.length > 0) {
+                    habilitadasCell.innerHTML = `
+                        <div class="obras-container">
+                            <div class="obras-count" style="color: var(--success-color);">${entry.habilitadas.length} Obras</div>
+                            <div class="obra-numbers">
+                                ${entry.habilitadas.map(num => `<span class="obra-number habilitada">${num}</span>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    habilitadasCell.innerHTML = '<div class="obras-container"><span class="ninguna-text">Ninguna</span></div>';
+                }
+                
+                // No Habilitadas
+                const noHabilitadasCell = document.createElement('td');
+                if (entry.noHabilitadas && entry.noHabilitadas.length > 0) {
+                    noHabilitadasCell.innerHTML = `
+                        <div class="obras-container">
+                            <div class="obras-count" style="color: var(--danger-color);">${entry.noHabilitadas.length} Obras</div>
+                            <div class="obra-numbers">
+                                ${entry.noHabilitadas.map(num => `<span class="obra-number no-habilitada">${num}</span>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    noHabilitadasCell.innerHTML = '<div class="obras-container"><span class="ninguna-text">Ninguna</span></div>';
+                }
+                
+                // Construidas
+                const construidasCell = document.createElement('td');
+                if (entry.construidas && entry.construidas.length > 0) {
+                    construidasCell.innerHTML = `
+                        <div class="obras-container">
+                            <div class="obras-count" style="color: var(--primary-color);">${entry.construidas.length} Obras</div>
+                            <div class="obra-numbers">
+                                ${entry.construidas.map(num => `<span class="obra-number construida">${num}</span>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    construidasCell.innerHTML = '<div class="obras-container"><span class="ninguna-text">Ninguna</span></div>';
+                }
+                
+                // En Construcción
+                const enConstruccionCell = document.createElement('td');
+                if (entry.enConstruccion && entry.enConstruccion.length > 0) {
+                    enConstruccionCell.innerHTML = `
+                        <div class="obras-container">
+                            <div class="obras-count" style="color: var(--warning-color);">${entry.enConstruccion.length} Obras</div>
+                            <div class="obra-numbers">
+                                ${entry.enConstruccion.map(num => `<span class="obra-number en-construccion">${num}</span>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    enConstruccionCell.innerHTML = '<div class="obras-container"><span class="ninguna-text">Ninguna</span></div>';
+                }
+                
+                // Acciones
+                const realIndex = logEntries.length - 1 - idx; // Índice real en el array
+                const actionsCell = document.createElement('td');
+                actionsCell.innerHTML = `
+                    <div class="action-buttons">
+                        <button class="action-btn edit" onclick="editLogEntry(${realIndex})" title="Editar registro">
+                            ✏️
+                        </button>
+                        <button class="action-btn delete" onclick="deleteLogEntry(${realIndex})" title="Eliminar registro">
+                            🗑️
+                        </button>
+                    </div>
+                `;
+                
+                tr.appendChild(indexCell);
+                tr.appendChild(dateCell);
+                tr.appendChild(habilitadasCell);
+                tr.appendChild(noHabilitadasCell);
+                tr.appendChild(construidasCell);
+                tr.appendChild(enConstruccionCell);
+                tr.appendChild(actionsCell);
+                tbody.appendChild(tr);
+            });
+            
+            console.log('✅ RENDERLOG COMPLETADO - Filas creadas:', tbody.children.length);
+        }
+        function clearLog() {
+            logEntries.length = 0;
+            renderLog();
+        }
+
+        function editLogEntry(index) {
+            // Como no hay descripción que editar, simplemente mostramos información del registro
+            const entry = logEntries[index];
+            if (!entry) return;
+            
+            alert(`Registro #${index + 1}\nFecha: ${entry.fecha}\nHabilitadas: ${entry.habilitadas?.length || 0}\nNo Habilitadas: ${entry.noHabilitadas?.length || 0}\nConstruidas: ${entry.construidas?.length || 0}\nEn Construcción: ${entry.enConstruccion?.length || 0}`);
+        }
+
+        function deleteLogEntry(index) {
+            const entry = logEntries[index];
+            if (!entry) return;
+            
+            // Confirmar eliminación
+            const confirmDelete = confirm(`¿Estás seguro de que quieres eliminar el registro #${index + 1}?\n\nFecha: ${entry.fecha}`);
+            
+            if (confirmDelete) {
+                logEntries.splice(index, 1);
+                renderLog();
+                console.log(`Registro ${index + 1} eliminado`);
+            }
+        }
+
+        function toggleTheme() {
+            const body = document.documentElement;
+            const isDark = body.getAttribute('data-theme') === 'dark';
+            body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            document.getElementById('themeToggle').innerHTML = isDark ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>' : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+            updateChartTheme();
+        }
+
+        function updateChartTheme() {
+            // La barra de progreso se adapta automáticamente con CSS variables
+            updateTempProgressBar();
+        }
+
+        // Inicializar
+        console.log('Inicializando aplicación...');
+        initializeAsDisabled();
+        console.log('Estado inicial:', {
+            enabled: [...numbersState.enabled],
+            disabled: [...numbersState.disabled], 
+            built: [...numbersState.built]
+        });
+        
+        // Inicializar el sistema
+        initializeAsDisabled();
+        syncTempStateWithSaved(); // Asegurar sincronización después de cargar backups
+        createNumberGrid('habilitadasDropdown', 'habilitadas');
+        createNumberGrid('nohabilitadasDropdown', 'nohabilitadas');
+        createNumberGrid('construidasDropdown', 'construidas');
+        createNumberGrid('enconstruccionDropdown', 'enconstruccion');
+        updateCircles();
+        updateTempProgressBar();
+        updateProgressBar();
+        renderLog();
+        
+        console.log('Aplicación inicializada correctamente');
+
+        // ========== FUNCIONES DEL TABLERO KANBAN ==========
+        
+        function updateKanbanBoard() {
+            // Usar tempState para reflejar los cambios inmediatos de las esferas
+            const totalObras = 20;
+            const habilitadas = tempState.enabled.size;
+            const noHabilitadas = tempState.disabled.size;
+            const construidas = tempState.built.size;
+            const enConstruccion = tempState.inConstruction.size;
+
+            // Actualizar números en las estadísticas
+            document.getElementById('kanban-total').textContent = totalObras;
+            document.getElementById('kanban-habilitadas').textContent = habilitadas;
+            document.getElementById('kanban-no-habilitadas').textContent = noHabilitadas;
+            document.getElementById('kanban-construidas').textContent = construidas;
+            document.getElementById('kanban-en-construccion').textContent = enConstruccion;
+
+            // Actualizar contadores de columnas
+            document.getElementById('kanban-count-habilitadas').textContent = habilitadas;
+            document.getElementById('kanban-count-no-habilitadas').textContent = noHabilitadas;
+            document.getElementById('kanban-count-construidas').textContent = construidas;
+            document.getElementById('kanban-count-en-construccion').textContent = enConstruccion;
+
+            // Actualizar barra de progreso
+            updateKanbanProgressBar(totalObras, habilitadas, noHabilitadas, construidas, enConstruccion);
+
+            // Actualizar grids de obras usando tempState
+            updateKanbanGrid('kanban-grid-habilitadas', tempState.enabled, 'kanban-habilitadas');
+            updateKanbanGrid('kanban-grid-no-habilitadas', tempState.disabled, 'kanban-no-habilitadas');
+            updateKanbanGrid('kanban-grid-construidas', tempState.built, 'kanban-construidas');
+            updateKanbanGrid('kanban-grid-en-construccion', tempState.inConstruction, 'kanban-en-construccion');
+        }
+
+        function updateKanbanProgressBar(total, habilitadas, noHabilitadas, construidas, enConstruccion) {
+            const progressBar = document.getElementById('kanban-progress-bar');
+            const progressLegend = document.getElementById('kanban-progress-legend');
+
+            // Calcular porcentajes
+            const habilitadasPercent = total > 0 ? (habilitadas / total * 100) : 0;
+            const noHabilitadasPercent = total > 0 ? (noHabilitadas / total * 100) : 0;
+            const construidasPercent = total > 0 ? (construidas / total * 100) : 0;
+            const enConstruccionPercent = total > 0 ? (enConstruccion / total * 100) : 0;
+
+            // Actualizar barra de progreso
+            progressBar.innerHTML = `
+                <div class="kanban-progress-segment" style="width: ${habilitadasPercent}%; background: var(--success-color);"></div>
+                <div class="kanban-progress-segment" style="width: ${noHabilitadasPercent}%; background: var(--danger-color);"></div>
+                <div class="kanban-progress-segment" style="width: ${construidasPercent}%; background: var(--primary-color);"></div>
+                <div class="kanban-progress-segment" style="width: ${enConstruccionPercent}%; background: var(--warning-color);"></div>
+            `;
+
+            // Actualizar leyenda
+            progressLegend.innerHTML = `
+                <div class="kanban-legend-item">
+                    <div class="kanban-legend-color" style="background: var(--success-color);"></div>
+                    <span>Habilitadas (${habilitadas} - ${Math.round(habilitadasPercent)}%)</span>
+                </div>
+                <div class="kanban-legend-item">
+                    <div class="kanban-legend-color" style="background: var(--danger-color);"></div>
+                    <span>No Habilitadas (${noHabilitadas} - ${Math.round(noHabilitadasPercent)}%)</span>
+                </div>
+                <div class="kanban-legend-item">
+                    <div class="kanban-legend-color" style="background: var(--primary-color);"></div>
+                    <span>Construidas (${construidas} - ${Math.round(construidasPercent)}%)</span>
+                </div>
+                <div class="kanban-legend-item">
+                    <div class="kanban-legend-color" style="background: var(--warning-color);"></div>
+                    <span>En Construcción (${enConstruccion} - ${Math.round(enConstruccionPercent)}%)</span>
+                </div>
+            `;
+        }
+
+        function updateKanbanGrid(gridId, numbersSet, className) {
+            const grid = document.getElementById(gridId);
+            if (!grid) return;
+
+            grid.innerHTML = '';
+
+            if (numbersSet.size === 0) {
+                grid.innerHTML = '<div class="kanban-empty-state">No hay obras en este estado</div>';
+                return;
+            }
+
+            // Convertir Set a Array y ordenar
+            const sortedNumbers = [...numbersSet].sort((a, b) => a - b);
+
+            sortedNumbers.forEach(number => {
+                const workItem = document.createElement('div');
+                workItem.className = `kanban-work-item ${className}`;
+                workItem.textContent = number;
+                workItem.setAttribute('data-tooltip', `Obra ${number}`);
+
+                // Agregar eventos
+                workItem.addEventListener('mouseenter', showKanbanTooltip);
+                workItem.addEventListener('mousemove', moveKanbanTooltip);
+                workItem.addEventListener('mouseleave', hideKanbanTooltip);
+                workItem.addEventListener('click', onKanbanWorkItemClick);
+
+                grid.appendChild(workItem);
+            });
+        }
+
+        function showKanbanTooltip(e) {
+            const tooltip = document.getElementById('kanban-tooltip');
+            const tooltipText = e.target.getAttribute('data-tooltip');
+            tooltip.textContent = tooltipText;
+            tooltip.style.opacity = '1';
+            moveKanbanTooltip(e);
+        }
+
+        function moveKanbanTooltip(e) {
+            const tooltip = document.getElementById('kanban-tooltip');
+            tooltip.style.left = e.pageX + 10 + 'px';
+            tooltip.style.top = e.pageY - 30 + 'px';
+        }
+
+        function hideKanbanTooltip() {
+            const tooltip = document.getElementById('kanban-tooltip');
+            tooltip.style.opacity = '0';
+        }
+
+        function onKanbanWorkItemClick(e) {
+            const number = parseInt(e.target.textContent);
+            console.log(`Obra ${number} seleccionada en el tablero Kanban`);
+            
+            // Animación de selección
+            e.target.style.transform = 'scale(1.3)';
+            e.target.style.boxShadow = '0 0 20px rgba(255,255,255,0.8)';
+            
+            setTimeout(() => {
+                e.target.style.transform = '';
+                e.target.style.boxShadow = '';
+            }, 300);
+        }
+
+        // Funcionalidad de filtros del Kanban
+        function initializeKanbanFilters() {
+            const filterButtons = document.querySelectorAll('.kanban-filter-btn');
+            const columns = document.querySelectorAll('.kanban-column');
+            
+            filterButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // Remover clase active de todos los botones
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    // Agregar clase active al botón clickeado
+                    this.classList.add('active');
+                    
+                    const filter = this.dataset.kanbanFilter;
+                    
+                    // Mostrar/ocultar columnas según el filtro
+                    columns.forEach(column => {
+                        if (filter === 'all') {
+                            column.style.display = 'block';
+                        } else {
+                            const columnType = column.dataset.column;
+                            if (columnType === filter) {
+                                column.style.display = 'block';
+                            } else {
+                                column.style.display = 'none';
+                            }
+                        }
+                    });
+                    
+                    // Efecto de feedback visual
+                    this.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        this.style.transform = '';
+                    }, 150);
+                });
+            });
+        }
+
+        // Animación de entrada para las columnas del Kanban
+        function initializeKanbanAnimations() {
+            const kanbanColumns = document.querySelectorAll('.kanban-column');
+            
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                    }
+                });
+            }, observerOptions);
+
+            kanbanColumns.forEach((column, index) => {
+                column.style.opacity = '0';
+                column.style.transform = 'translateY(50px)';
+                column.style.transition = `opacity 0.6s ease ${index * 0.1}s, transform 0.6s ease ${index * 0.1}s`;
+                observer.observe(column);
+            });
+        }
+
+        // Inicializar el tablero Kanban
+        function initializeKanban() {
+            console.log('Inicializando tablero Kanban...');
+            updateKanbanBoard();
+            initializeKanbanFilters();
+            setTimeout(() => {
+                initializeKanbanAnimations();
+            }, 100);
+        }
+
+        // Inicializar Kanban después de que todo esté listo
+        setTimeout(() => {
+            initializeKanban();
+        }, 1000);
+    </script>
+
+    <!-- Tooltip para el Kanban -->
+    <div id="kanban-tooltip" class="kanban-tooltip"></div>
+
+</body>
+</html>
+

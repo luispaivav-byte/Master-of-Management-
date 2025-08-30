@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Obras de Arte - Control de Ejecución</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #1a73e8;
+            --secondary-color: #4285f4;
+            --background-color: #f8f9fa;
+            --text-color: #202124;
+            --border-color: #dadce0;
+            --success-color: #0f9d58;
+            --warning-color: #f4b400;
+            --danger-color: #db4437;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .dashboard-header {
+            background-color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .dashboard-header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: 1rem;
+        }
+
+        .controls-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            padding: 0 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .control-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .icon-container {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .control-info h3 {
+            font-size: 0.9rem;
+            color: #5f6368;
+            margin-bottom: 0.25rem;
+        }
+
+        .control-info .count {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .button-container {
+            display: flex;
+            gap: 1rem;
+            padding: 0 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            border: none;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+        }
+
+        .btn-outline:hover {
+            background-color: #f1f3f4;
+        }
+
+        .table-container {
+            padding: 0 2rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .data-table th {
+            background-color: #f8f9fa;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #5f6368;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status-cell {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .status-completed { background-color: var(--success-color); }
+        .status-in-progress { background-color: var(--warning-color); }
+        .status-pending { background-color: var(--danger-color); }
+
+        .material-icons {
+            font-size: 24px;
+        }
+
+        .date-control {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #5f6368;
+        }
+
+        .editable {
+            padding: 0.25rem;
+            border: 1px solid transparent;
+            border-radius: 4px;
+        }
+
+        .editable:hover {
+            border-color: var(--border-color);
+            background-color: #f8f9fa;
+            cursor: pointer;
+        }
+
+        .editable:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            background-color: white;
+        }
+
+        /* Estilos para el modo de edición */
+        .edit-mode td {
+            background-color: #f8f9fa;
+        }
+
+        .edit-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .edit-btn {
+            padding: 0.25rem;
+            border: none;
+            background: none;
+            cursor: pointer;
+            color: #5f6368;
+        }
+
+        .edit-btn:hover {
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <h1>Dashboard de Obras de Arte</h1>
+        <div class="date-control">
+            <i class="material-icons">event</i>
+            Fecha Control: <span id="currentDate"></span>
+        </div>
+    </div>
+
+    <div class="controls-container">
+        <div class="control-card">
+            <div class="icon-container">
+                <i class="material-icons">engineering</i>
+            </div>
+            <div class="control-info">
+                <h3>Total Obras de Arte</h3>
+                <div class="count" id="totalObras">0</div>
+            </div>
+        </div>
+        <div class="control-card">
+            <div class="icon-container" style="background-color: var(--success-color)">
+                <i class="material-icons">check_circle</i>
+            </div>
+            <div class="control-info">
+                <h3>Obras Habilitadas</h3>
+                <div class="count" id="obrasHabilitadas">0</div>
+            </div>
+        </div>
+        <div class="control-card">
+            <div class="icon-container" style="background-color: var(--warning-color)">
+                <i class="material-icons">construction</i>
+            </div>
+            <div class="control-info">
+                <h3>Obras Ejecutadas</h3>
+                <div class="count" id="obrasEjecutadas">0</div>
+            </div>
+        </div>
+        <div class="control-card">
+            <div class="icon-container" style="background-color: var(--danger-color)">
+                <i class="material-icons">pending_actions</i>
+            </div>
+            <div class="control-info">
+                <h3>Obras Pendientes</h3>
+                <div class="count" id="obrasPendientes">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="button-container">
+        <input type="file" id="excelFile" style="display: none" accept=".xlsx,.xls">
+        <button class="btn btn-primary" onclick="document.getElementById('excelFile').click()">
+            <i class="material-icons">upload_file</i>
+            Cargar Excel
+        </button>
+        <button class="btn btn-outline" onclick="exportToImage()">
+            <i class="material-icons">image</i>
+            Exportar a Imagen
+        </button>
+        <button class="btn btn-outline" onclick="resetTable()">
+            <i class="material-icons">refresh</i>
+            Resetear
+        </button>
+        <button class="btn btn-primary" onclick="saveToExcel()">
+            <i class="material-icons">save</i>
+            Guardar Excel
+        </button>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table" id="obrasTable">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Nombre</th>
+                    <th>Subtramo</th>
+                    <th>Habilitado</th>
+                    <th>Estatus</th>
+                    <th>% Avance</th>
+                    <th>Observaciones</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script>
+        // Variables globales
+        let tableData = [];
+        
+        // Inicializar la fecha actual
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString();
+
+        // Función para actualizar contadores
+        function updateCounters() {
+            const total = tableData.length;
+            const habilitadas = tableData.filter(row => row.Habilitado === 'Sí').length;
+            const ejecutadas = tableData.filter(row => row.Estatus === 'Completado').length;
+            const pendientes = total - ejecutadas;
+
+            document.getElementById('totalObras').textContent = total;
+            document.getElementById('obrasHabilitadas').textContent = habilitadas;
+            document.getElementById('obrasEjecutadas').textContent = ejecutadas;
+            document.getElementById('obrasPendientes').textContent = pendientes;
+        }
+
+        // Función para cargar datos desde Excel
+        document.getElementById('excelFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                tableData = XLSX.utils.sheet_to_json(firstSheet);
+                
+                renderTable();
+                updateCounters();
+            };
+
+            reader.readAsArrayBuffer(file);
+        });
+
+        // Función para renderizar la tabla
+        function renderTable() {
+            const tbody = document.querySelector('#obrasTable tbody');
+            tbody.innerHTML = '';
+
+            tableData.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                
+                // Crear celdas editables
+                const cells = [
+                    createCell(row.Item, 'Item'),
+                    createCell(row.Nombre, 'Nombre'),
+                    createCell(row.Subtramo, 'Subtramo'),
+                    createSelectCell(row.Habilitado, ['Sí', 'No'], 'Habilitado'),
+                    createSelectCell(row.Estatus, ['Pendiente', 'En Progreso', 'Completado'], 'Estatus'),
+                    createCell(row['% Avance'], '% Avance'),
+                    createCell(row.Observaciones, 'Observaciones')
+                ];
+
+                cells.forEach(cell => tr.appendChild(cell));
+
+                // Agregar columna de acciones
+                const actionsCell = document.createElement('td');
+                actionsCell.innerHTML = `
+                    <div class="edit-controls">
+                        <button class="edit-btn" onclick="deleteRow(${index})">
+                            <i class="material-icons">delete</i>
+                        </button>
+                    </div>
+                `;
+                tr.appendChild(actionsCell);
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Función para crear una celda editable
+        function createCell(value, field) {
+            const td = document.createElement('td');
+            const div = document.createElement('div');
+            div.className = 'editable';
+            div.contentEditable = true;
+            div.textContent = value || '';
+            div.addEventListener('blur', function() {
+                const rowIndex = this.closest('tr').rowIndex - 1;
+                tableData[rowIndex][field] = this.textContent;
+                updateCounters();
+            });
+            td.appendChild(div);
+            return td;
+        }
+
+        // Función para crear una celda con select
+        function createSelectCell(value, options, field) {
+            const td = document.createElement('td');
+            const select = document.createElement('select');
+            select.style.width = '100%';
+            select.style.padding = '0.25rem';
+            select.style.border = '1px solid var(--border-color)';
+            select.style.borderRadius = '4px';
+
+            options.forEach(option => {
+                const opt = document.createElement('option');
+                opt.value = option;
+                opt.textContent = option;
+                if (option === value) opt.selected = true;
+                select.appendChild(opt);
+            });
+
+            select.addEventListener('change', function() {
+                const rowIndex = this.closest('tr').rowIndex - 1;
+                tableData[rowIndex][field] = this.value;
+                updateCounters();
+            });
+
+            td.appendChild(select);
+            return td;
+        }
+
+        // Función para eliminar una fila
+        function deleteRow(index) {
+            if (confirm('¿Está seguro de eliminar esta fila?')) {
+                tableData.splice(index, 1);
+                renderTable();
+                updateCounters();
+            }
+        }
+
+        // Función para resetear la tabla
+        function resetTable() {
+            if (confirm('¿Está seguro de resetear la tabla? Se perderán todos los datos.')) {
+                tableData = [];
+                renderTable();
+                updateCounters();
+            }
+        }
+
+        // Función para exportar a imagen
+        function exportToImage() {
+            html2canvas(document.body).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'dashboard-obras.png';
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+
+        // Función para guardar a Excel
+        function saveToExcel() {
+            const ws = XLSX.utils.json_to_sheet(tableData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Obras");
+            XLSX.writeFile(wb, "obras_de_arte.xlsx");
+        }
+    </script>
+        </div>
+    </div>
+
+    <div class="file-input-container">
+        <div class="custom-file-input">
+            <input type="file" id="excelFile" accept=".xlsx,.xls">
+            <div class="custom-file-label">
+                <i class="material-icons">upload_file</i>
+                Cargar Excel
+            </div>
+        </div>
+        <button class="btn btn-primary" onclick="exportToPNG()">
+            <i class="material-icons">download</i>
+            Exportar a Imagen
+        </button>
+    </div>
+
+    <div class="cards-container">
+        <div class="card">
+            <i class="material-icons card-icon">assessment</i>
+            <div class="card-number" id="totalObras">0</div>
+            <div class="card-label">Total Obras de Arte</div>
+        </div>
+        <div class="card">
+            <i class="material-icons card-icon">check_circle</i>
+            <div class="card-number" id="obrasHabilitadas">0</div>
+            <div class="card-label">Obras Habilitadas</div>
+        </div>
+        <div class="card">
+            <i class="material-icons card-icon">engineering</i>
+            <div class="card-number" id="obrasEjecutadas">0</div>
+            <div class="card-label">Obras Ejecutadas</div>
+        </div>
+        <div class="card">
+            <i class="material-icons card-icon">pending</i>
+            <div class="card-number" id="obrasPendientes">0</div>
+            <div class="card-label">Obras Pendientes</div>
+        </div>
+    </div>
+
+    <div class="table-actions">
+        <button class="btn btn-primary" onclick="resetTable()">
+            <i class="material-icons">refresh</i>
+            Resetear
+        </button>
+        <button class="btn btn-success" onclick="saveTable()">
+            <i class="material-icons">save</i>
+            Guardar Excel
+        </button>
+    </div>
+
+    <table class="data-table" id="dataTable">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Nombre</th>
+                <th>Subtramo</th>
+                <th>Habilitado</th>
+                <th>Estatus</th>
+                <th>% Avance</th>
+                <th>Observaciones</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <!-- El mismo JavaScript que arriba -->
+</body>
+</html>

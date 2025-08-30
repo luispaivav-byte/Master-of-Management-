@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Obras de Arte - Control de Ejecución</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --color-2000: #FFC700;
+            --color-3000: #00B050;
+            --color-5000: #002060;
+            --blue-primary: #0074B2;
+            --blue-dark: #003366;
+            --gray-light: #F5F5F5;
+            --executed: #A8D08D;
+            --pending: #F4B084;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Roboto', sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            padding: 20px;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 10px 20px;
+            background-color: var(--blue-dark);
+            color: white;
+            border-radius: 8px;
+        }
+
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .card-icon {
+            color: var(--blue-primary);
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .card-number {
+            font-size: 36px;
+            font-weight: bold;
+            color: var(--blue-dark);
+        }
+
+        .card-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .progress-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .progress-bar {
+            display: flex;
+            height: 25px;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+        }
+
+        .progress-fill.executed {
+            background: var(--executed);
+        }
+
+        .progress-fill.in-progress {
+            background: #FFB74D;
+        }
+
+        .progress-fill.planned {
+            background: #90CAF9;
+        }
+
+        .highlights {
+            background: var(--gray-light);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        .data-table th, .data-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .data-table th {
+            background: var(--blue-dark);
+            color: white;
+        }
+
+        .status-check {
+            color: #34c759;
+            font-size: 18px;
+            margin-right: 5px;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        .status-x {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #ff3b30;
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+
+        .action-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            margin: 0 3px;
+        }
+
+        .edit-button {
+            background: #007aff;
+            color: white;
+        }
+
+        .delete-button {
+            background: #ff3b30;
+            color: white;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn-primary {
+            background: var(--blue-primary);
+            color: white;
+        }
+
+        .btn-success {
+            background: #34c759;
+            color: white;
+        }
+
+        .table-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .sectors-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .sector-tab {
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .sector-2000 { background: var(--color-2000); }
+        .sector-3000 { background: var(--color-3000); }
+        .sector-5000 { background: var(--color-5000); color: white; }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <h1>Obras de Arte - Sectores 2000 - 3000 - 5000 - 6000</h1>
+        <div class="date-control">Fecha Control: <span id="currentDate"></span></div>
+    </div>
+
+    <div class="file-input-container">
+        <input type="file" id="excelFile" accept=".xlsx,.xls" class="btn">
+        <button class="btn btn-primary" onclick="exportToPNG()">Exportar a Imagen</button>
+    </div>
+
+    <div class="sectors-nav">
+        <div class="sector-tab sector-2000" onclick="showSector('2000')">Sector 2000</div>
+        <div class="sector-tab sector-3000" onclick="showSector('3000')">Sector 3000</div>
+        <div class="sector-tab sector-5000" onclick="showSector('5000')">Sector 5000+6000</div>
+    </div>
+
+    <div id="sector2000" class="sector-content">
+        <div class="cards-container">
+            <div class="card">
+                <div class="card-icon">📊</div>
+                <div class="card-number" id="totalObras">0</div>
+                <div class="card-label">Total Obras de Arte</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">✅</div>
+                <div class="card-number" id="obrasHabilitadas">0</div>
+                <div class="card-label">Obras Habilitadas</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">🏗️</div>
+                <div class="card-number" id="obrasEjecutadas">0</div>
+                <div class="card-label">Obras Ejecutadas</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">⏳</div>
+                <div class="card-number" id="obrasPendientes">0</div>
+                <div class="card-label">Obras Pendientes</div>
+            </div>
+        </div>
+
+        <div class="progress-section">
+            <h3>Avance por Fase</h3>
+            <div class="progress-item">
+                <label>Avance General</label>
+                <div class="progress-bar" id="avanceGeneral">
+                    <div class="progress-fill executed" style="width: 0%"></div>
+                    <div class="progress-fill in-progress" style="width: 0%"></div>
+                    <div class="progress-fill planned" style="width: 0%"></div>
+                </div>
+                <div class="progress-legend">
+                    <span><i class="legend-dot executed"></i> Ejecutado</span>
+                    <span><i class="legend-dot in-progress"></i> En Ejecución</span>
+                    <span><i class="legend-dot planned"></i> Planificado</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="highlights">
+            <h3>HIGHLIGHTS SECTOR - 2000</h3>
+            <p id="highlightsText">No hay datos cargados.</p>
+        </div>
+
+        <div class="table-actions">
+            <button class="btn btn-primary" onclick="resetTable()">Resetear</button>
+            <button class="btn btn-success" onclick="saveTable()">Guardar</button>
+        </div>
+
+        <table class="data-table" id="dataTable">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Nombre</th>
+                    <th>Subtramo</th>
+                    <th>Habilitado</th>
+                    <th>Estatus</th>
+                    <th>% Avance</th>
+                    <th>Observaciones</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script>
+        // Actualizar fecha
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString();
+
+        // Función para actualizar indicadores
+        function updateIndicators(data) {
+            const totalObras = data.length;
+            const obrasHabilitadas = data.filter(row => 
+                row.Habilitado && row.Habilitado.toString().toLowerCase() === 'si'
+            ).length;
+            const obrasEjecutadas = data.filter(row => 
+                row.Estatus && row.Estatus.includes('Construido')
+            ).length;
+            const obrasPendientes = totalObras - obrasEjecutadas;
+
+            document.getElementById('totalObras').textContent = totalObras;
+            document.getElementById('obrasHabilitadas').textContent = obrasHabilitadas;
+            document.getElementById('obrasEjecutadas').textContent = obrasEjecutadas;
+            document.getElementById('obrasPendientes').textContent = obrasPendientes;
+
+            // Actualizar barra de progreso
+            const enConstruccion = data.filter(row => 
+                row.Estatus && row.Estatus.includes('En Construcción')
+            ).length;
+
+            const porcentajeEjecutado = (obrasEjecutadas / totalObras) * 100;
+            const porcentajeEnConstruccion = (enConstruccion / totalObras) * 100;
+            const porcentajePendiente = 100 - porcentajeEjecutado - porcentajeEnConstruccion;
+
+            const barraProgreso = document.getElementById('avanceGeneral');
+            barraProgreso.querySelector('.executed').style.width = porcentajeEjecutado + '%';
+            barraProgreso.querySelector('.in-progress').style.width = porcentajeEnConstruccion + '%';
+            barraProgreso.querySelector('.planned').style.width = porcentajePendiente + '%';
+
+            // Actualizar highlights
+            const obrasConstruccion = data.filter(row => 
+                row.Estatus && row.Estatus.includes('En Construcción')
+            ).map(row => row.Nombre);
+
+            if (obrasConstruccion.length > 0) {
+                document.getElementById('highlightsText').textContent = 
+                    `En construcción: ${obrasConstruccion.join(', ')}`;
+            }
+        }
+
+        // Función para mostrar sector
+        function showSector(sector) {
+            document.querySelectorAll('.sector-content').forEach(el => el.style.display = 'none');
+            document.getElementById('sector' + sector).style.display = 'block';
+        }
+
+        // Función para exportar a PNG
+        function exportToPNG() {
+            html2canvas(document.body).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'dashboard-obras.png';
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+
+        // Función para cargar Excel
+        document.getElementById('excelFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                populateTable(jsonData);
+                updateIndicators(jsonData);
+            };
+            
+            reader.readAsArrayBuffer(file);
+        });
+
+        function populateTable(data) {
+            const tbody = document.querySelector('#dataTable tbody');
+            tbody.innerHTML = '';
+            
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                const habilitadoText = row.Habilitado || '';
+                const isHabilitado = habilitadoText.toString().toLowerCase() === 'si';
+                
+                tr.innerHTML = `
+                    <td>${row.Item || ''}</td>
+                    <td>${row.Nombre || ''}</td>
+                    <td>${row.Subtramo || ''}</td>
+                    <td>
+                        ${isHabilitado 
+                            ? `<span class="status-check">✓</span> ${habilitadoText}`
+                            : `<span class="status-x">✕</span> ${habilitadoText}`
+                        }
+                    </td>
+                    <td>${row.Estatus || ''}</td>
+                    <td>${row['% Avance'] || '0'}%</td>
+                    <td>${row.Observaciones || ''}</td>
+                    <td>
+                        <button class="action-button edit-button" onclick="editRow(this)" title="Editar">✎</button>
+                        <button class="action-button delete-button" onclick="deleteRow(this)" title="Eliminar">×</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function resetTable() {
+            if(confirm('¿Está seguro de resetear la tabla? Se perderán todos los datos.')) {
+                document.querySelector('#dataTable tbody').innerHTML = '';
+                updateIndicators([]);
+            }
+        }
+
+        function saveTable() {
+            const tableData = [];
+            document.querySelectorAll('#dataTable tbody tr').forEach(row => {
+                const rowData = {};
+                row.querySelectorAll('td:not(:last-child)').forEach((cell, index) => {
+                    const headers = ['Item', 'Nombre', 'Subtramo', 'Habilitado', 'Estatus', '% Avance', 'Observaciones'];
+                    rowData[headers[index]] = cell.textContent.trim();
+                });
+                tableData.push(rowData);
+            });
+            
+            const worksheet = XLSX.utils.json_to_sheet(tableData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Obras");
+            XLSX.writeFile(workbook, "obras_de_arte.xlsx");
+        }
+
+        function editRow(btn) {
+            const row = btn.closest('tr');
+            // Implementar lógica de edición
+        }
+
+        function deleteRow(btn) {
+            if(confirm('¿Está seguro de eliminar esta fila?')) {
+                const row = btn.closest('tr');
+                row.remove();
+                updateIndicators(Array.from(document.querySelectorAll('#dataTable tbody tr')).map(row => {
+                    const cells = row.cells;
+                    return {
+                        Habilitado: cells[3].textContent.trim(),
+                        Estatus: cells[4].textContent.trim(),
+                        '% Avance': cells[5].textContent.trim()
+                    };
+                }));
+            }
+        }
+    </script>
+</body>
+</html>
