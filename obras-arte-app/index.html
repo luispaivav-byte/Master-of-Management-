@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplicación Web - Obras de Arte 2</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <span class="material-icons">engineering</span>
+                    <h1>Obras de Arte 2.0</h1>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-icon" id="exportBtn">
+                        <span class="material-icons">download</span>
+                        Exportar
+                    </button>
+                    <button class="btn btn-icon" id="settingsBtn">
+                        <span class="material-icons">settings</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard Section -->
+            <section class="dashboard-section">
+                <div class="section-header">
+                    <h2>Panel de Control</h2>
+                    <div class="date-display" id="currentDate"></div>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="kpi-grid">
+                    <div class="kpi-card primary">
+                        <div class="kpi-icon">
+                            <span class="material-icons">assignment</span>
+                        </div>
+                        <div class="kpi-content">
+                            <h3 id="totalObras">0</h3>
+                            <p>Total de Obras</p>
+                            <div class="kpi-trend positive">
+                                <span class="material-icons">trending_up</span>
+                                <span>+5%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-card success">
+                        <div class="kpi-icon">
+                            <span class="material-icons">check_circle</span>
+                        </div>
+                        <div class="kpi-content">
+                            <h3 id="construidas">0</h3>
+                            <p>Construidas</p>
+                            <div class="kpi-trend positive">
+                                <span class="material-icons">trending_up</span>
+                                <span>+12%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-card warning">
+                        <div class="kpi-icon">
+                            <span class="material-icons">construction</span>
+                        </div>
+                        <div class="kpi-content">
+                            <h3 id="enConstruccion">0</h3>
+                            <p>En Construcción</p>
+                            <div class="kpi-trend neutral">
+                                <span class="material-icons">trending_flat</span>
+                                <span>0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-card danger">
+                        <div class="kpi-icon">
+                            <span class="material-icons">pending</span>
+                        </div>
+                        <div class="kpi-content">
+                            <h3 id="noComenzadas">0</h3>
+                            <p>Pendientes</p>
+                            <div class="kpi-trend negative">
+                                <span class="material-icons">trending_down</span>
+                                <span>-3%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>Distribución por Estatus</h3>
+                            <button class="btn-icon-small" data-tooltip="Más opciones">
+                                <span class="material-icons">more_vert</span>
+                            </button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>Obras por Subtramo</h3>
+                            <button class="btn-icon-small" data-tooltip="Más opciones">
+                                <span class="material-icons">more_vert</span>
+                            </button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="subtramoChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>Progreso Mensual</h3>
+                            <button class="btn-icon-small" data-tooltip="Más opciones">
+                                <span class="material-icons">more_vert</span>
+                            </button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="progressChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>Eficiencia</h3>
+                            <button class="btn-icon-small" data-tooltip="Más opciones">
+                                <span class="material-icons">more_vert</span>
+                            </button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="efficiencyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Data Management Section -->
+            <section class="data-section">
+                <div class="section-header">
+                    <h2>Gestión de Datos</h2>
+                    <div class="section-actions">
+                        <button class="btn btn-primary" id="importBtn">
+                            <span class="material-icons">upload_file</span>
+                            Importar Excel
+                        </button>
+                        <button class="btn btn-secondary" id="addRecordBtn">
+                            <span class="material-icons">add</span>
+                            Nueva Obra
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filters and Search -->
+                <div class="filters-section">
+                    <div class="search-container">
+                        <span class="material-icons">search</span>
+                        <input type="text" id="searchInput" placeholder="Buscar obras...">
+                    </div>
+                    
+                    <div class="filters-group">
+                        <select id="statusFilter" class="filter-select">
+                            <option value="todos">Todos los estatus</option>
+                            <option value="Construido">Construidas</option>
+                            <option value="En Construcción">En Construcción</option>
+                            <option value="No Comenzada">Pendientes</option>
+                        </select>
+                        
+                        <select id="subtramoFilter" class="filter-select">
+                            <option value="todos">Todos los subtramos</option>
+                        </select>
+                        
+                        <button class="btn btn-outline" id="clearFiltersBtn">
+                            <span class="material-icons">clear</span>
+                            Limpiar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="table-section">
+                    <div class="table-container">
+                        <table id="obrasTable" class="data-table">
+                            <thead>
+                                <tr>
+                                    <th data-column="item">
+                                        <span>Item</span>
+                                        <span class="material-icons sort-icon">unfold_more</span>
+                                    </th>
+                                    <th data-column="nombre">
+                                        <span>Nombre</span>
+                                        <span class="material-icons sort-icon">unfold_more</span>
+                                    </th>
+                                    <th data-column="subtramo">
+                                        <span>Subtramo</span>
+                                        <span class="material-icons sort-icon">unfold_more</span>
+                                    </th>
+                                    <th data-column="estatus">
+                                        <span>Estatus</span>
+                                        <span class="material-icons sort-icon">unfold_more</span>
+                                    </th>
+                                    <th data-column="avance">
+                                        <span>% Avance</span>
+                                        <span class="material-icons sort-icon">unfold_more</span>
+                                    </th>
+                                    <th>Progreso</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data will be inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="table-pagination">
+                        <div class="pagination-info">
+                            <span id="paginationInfo">Mostrando 0 de 0 registros</span>
+                        </div>
+                        <div class="pagination-controls">
+                            <button class="btn-pagination" id="prevPage" disabled>
+                                <span class="material-icons">chevron_left</span>
+                            </button>
+                            <span id="pageNumbers"></span>
+                            <button class="btn-pagination" id="nextPage" disabled>
+                                <span class="material-icons">chevron_right</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Hidden File Input -->
+        <input type="file" id="fileInput" accept=".xlsx,.xls" style="display: none;">
+        
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="loading-spinner">
+                <div class="spinner"></div>
+                <p>Procesando datos...</p>
+            </div>
+        </div>
+        
+        <!-- Toast Notifications -->
+        <div class="toast-container" id="toastContainer"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/data-manager.js"></script>
+    <script src="js/ui-components.js"></script>
+</body>
+</html>

@@ -3,11 +3,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Obras de Arte - Control de Ejecución</title>
+    <title>Dashboard Obras de Arte - Cont        .summary-card p {
+            color: #666;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        /* Sección de Gráficos */
+        .charts-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 10px 0;
+            padding: 0 15px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 8px;
+            padding: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            height: 120px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-container h3 {
+            margin: 0 0 5px 0;
+            color: #333;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .chart-container canvas {
+            flex: 1;
+            max-width: 100%;
+            max-height: 100px !important;
+            width: 100% !important;
+            height: 100px !important;
+        }
+
+        @media (max-width: 768px) {
+            .charts-section {
+                grid-template-columns: 1fr;
+                gap: 10px;
+                margin: 10px 0;
+                padding: 0 15px;
+                max-width: 400px;
+            }
+            
+            .chart-container {
+                height: 100px;
+            }
+            
+            .chart-container canvas {
+                max-height: 80px !important;
+                height: 80px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Tablero de Control - Obras de Arte de Ejecución</h1>
     <!-- SheetJS para manejo de Excel -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <!-- html2canvas para exportar a imagen -->
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <!-- Chart.js para gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
             --color-2000: #FFC700;
@@ -33,98 +101,229 @@
         }
 
         .dashboard-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            margin: -20px -20px 20px -20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
-            padding: 10px 20px;
-            background-color: var(--blue-dark);
-            color: white;
-            border-radius: 8px;
+        }
+
+        .dashboard-header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 0;
         }
 
         .date-control {
-            font-size: 0.9em;
+            font-size: 0.9rem;
+            opacity: 0.9;
         }
 
-        .cards-container {
+        .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
         }
 
-        .card {
+        .stat-card {
             background: white;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
             text-align: center;
+            transition: transform 0.2s ease;
         }
 
-        .card-icon {
-            color: var(--blue-primary);
-            font-size: 24px;
-            margin-bottom: 10px;
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
         }
 
-        .card-number {
-            font-size: 36px;
-            font-weight: bold;
-            color: var(--blue-dark);
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
         }
 
-        .card-label {
-            color: #666;
-            font-size: 14px;
+        .stat-label {
+            font-size: 0.875rem;
+            color: #64748b;
+            font-weight: 500;
         }
 
-        .progress-section {
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
             background: white;
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 30px;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
 
-        .progress-bar {
-            height: 25px;
-            background: var(--pending);
-            margin: 10px 0;
-            border-radius: 5px;
-            position: relative;
+        .chart-card h3 {
+            margin: 0 0 1rem 0;
+            color: #2c3e50;
+            font-size: 1.1rem;
+            font-weight: 600;
         }
 
-        .progress-fill {
-            height: 100%;
-            background: var(--executed);
-            border-radius: 5px 0 0 5px;
+        .controls-section {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
         }
 
-        .highlights {
-            background: var(--gray-light);
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 30px;
+        .file-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .search-input {
+            flex: 1;
+            max-width: 300px;
+            padding: 0.75rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 0.875rem;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .filter-tab {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 20px;
+            background: #f1f5f9;
+            color: #64748b;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .filter-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .filter-tab:hover {
+            background: #e2e8f0;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .filter-tab.active:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .summary-card h4 {
+            color: #1e293b;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .summary-card p {
+            color: #64748b;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .summary-card span {
+            color: #1e293b;
+            font-weight: 600;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
         }
 
         .data-table {
             width: 100%;
             border-collapse: collapse;
-            background: white;
-            border-radius: 10px;
-            overflow: hidden;
-            margin-bottom: 30px;
-        }
-
-        .data-table th, .data-table td {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid #ddd;
         }
 
         .data-table th {
-            background: var(--blue-dark);
-            color: white;
+            background: #f8fafc;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            color: #374151;
+        }
+
+        .data-table tr:hover {
+            background: #f8fafc;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .progress-bar-cell {
+            width: 100px;
+        }
+
+        .progress-bar-mini {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill-mini {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #059669);
+            border-radius: 4px;
+            transition: width 0.3s ease;
         }
 
         .btn {
@@ -278,162 +477,103 @@
 </head>
 <body>
     <div class="dashboard-header">
-        <h1>Obras de Arte - Sectores 2000 - 3000 - 5000 - 6000</h1>
+        <h1>Dashboard de Obras de Arte</h1>
         <div class="date-control">Fecha Control: <span id="currentDate"></span></div>
     </div>
 
-    <div class="file-input-container">
-        <input type="file" id="excelFile" accept=".xlsx,.xls" class="btn">
-        <button class="btn btn-primary" onclick="exportToPNG()">Exportar a Imagen</button>
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number" id="totalObras">20</div>
+            <div class="stat-label">Total Obras de Arte</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="obrasHabilitadas">7</div>
+            <div class="stat-label">Obras Habilitadas</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="enConstruccion">2</div>
+            <div class="stat-label">En Construcción</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="noComenzadas">9</div>
+            <div class="stat-label">No Comenzadas</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="construidas">2</div>
+            <div class="stat-label">Construido</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="habilitadas">13</div>
+            <div class="stat-label">Habilitadas</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="noHabilitadas">7</div>
+            <div class="stat-label">No Habilitadas</div>
+        </div>
     </div>
 
-    <div class="sectors-nav">
-        <div class="sector-tab sector-2000" onclick="showSector('2000')">Sector 2000</div>
-        <div class="sector-tab sector-3000" onclick="showSector('3000')">Sector 3000</div>
-        <div class="sector-tab sector-5000" onclick="showSector('5000')">Sector 5000+6000</div>
+    <div class="controls-section">
+        <div class="file-controls">
+            <input type="file" id="excelFile" accept=".xlsx,.xls" style="display: none;">
+            <button class="btn btn-primary" onclick="document.getElementById('excelFile').click()">
+                <span>📁</span> Importar Excel
+            </button>
+            <input type="text" id="searchInput" placeholder="Buscar objetivo..." class="search-input">
+        </div>
+        <div class="filter-tabs">
+            <button class="filter-tab active" data-filter="all">Todos</button>
+            <button class="filter-tab" data-filter="habilitados">Habilitados</button>
+            <button class="filter-tab" data-filter="no-habilitados">No Habilitados</button>
+            <button class="filter-tab" data-filter="construidas">Construido</button>
+            <button class="filter-tab" data-filter="en-construccion">En Construcción</button>
+            <button class="filter-tab" data-filter="no-comenzadas">No Comenzadas</button>
+        </div>
     </div>
 
-    <div id="sector2000" class="sector-content">
-        <div class="cards-container">
-            <div class="card">
-                <div class="card-icon">📊</div>
-                <div class="card-number">45</div>
-                <div class="card-label">Total Obras de Arte</div>
-            </div>
-            <div class="card">
-                <div class="card-icon">✅</div>
-                <div class="card-number">13</div>
-                <div class="card-label">Obras Habilitadas</div>
-            </div>
-            <div class="card">
-                <div class="card-icon">🏗️</div>
-                <div class="card-number">7</div>
-                <div class="card-label">Obras Ejecutadas</div>
-            </div>
-            <div class="card">
-                <div class="card-icon">⏳</div>
-                <div class="card-number">25</div>
-                <div class="card-label">Obras Pendientes</div>
-            </div>
+    <!-- Sección de Gráficos -->
+    <div class="charts-section">
+        <div class="chart-container">
+            <h3>Distribución por Estatus</h3>
+            <canvas id="statusChart"></canvas>
         </div>
+        <div class="chart-container">
+            <h3>Distribución por Subtramo</h3>
+            <canvas id="subtramoChart"></canvas>
+        </div>
+    </div>
 
-        <div class="progress-section">
-            <h3>Avance por Fase</h3>
-            <div class="progress-item">
-                <label>Excavación</label>
-                <div class="progress-bar">
-                    <div class="progress-fill executed" style="width: 40%"></div>
-                    <div class="progress-fill in-progress" style="width: 25%"></div>
-                    <div class="progress-fill planned" style="width: 35%"></div>
-                </div>
-                <div class="progress-legend">
-                    <span><i class="legend-dot executed"></i> Ejecutado</span>
-                    <span><i class="legend-dot in-progress"></i> En Ejecución</span>
-                    <span><i class="legend-dot planned"></i> Planificado</span>
-                </div>
-            </div>
-            <div class="progress-item">
-                <label>Armado</label>
-                <div class="progress-bar">
-                    <div class="progress-fill executed" style="width: 30%"></div>
-                    <div class="progress-fill in-progress" style="width: 35%"></div>
-                    <div class="progress-fill planned" style="width: 35%"></div>
-                </div>
-            </div>
-            <div class="progress-item">
-                <label>Encofrado</label>
-                <div class="progress-bar">
-                    <div class="progress-fill executed" style="width: 20%"></div>
-                    <div class="progress-fill in-progress" style="width: 40%"></div>
-                    <div class="progress-fill planned" style="width: 40%"></div>
-                </div>
-            </div>
-            <style>
-                .progress-item {
-                    margin: 15px 0;
-                }
-                .progress-bar {
-                    display: flex;
-                    height: 25px;
-                    border-radius: 5px;
-                    overflow: hidden;
-                }
-                .progress-fill {
-                    height: 100%;
-                }
-                .progress-fill.executed {
-                    background: var(--executed);
-                }
-                .progress-fill.in-progress {
-                    background: #FFB74D;
-                }
-                .progress-fill.planned {
-                    background: #90CAF9;
-                }
-                .progress-legend {
-                    display: flex;
-                    gap: 15px;
-                    margin-top: 5px;
-                    font-size: 0.9em;
-                }
-                .legend-dot {
-                    display: inline-block;
-                    width: 12px;
-                    height: 12px;
-                    border-radius: 50%;
-                    margin-right: 5px;
-                }
-                .legend-dot.executed { background: var(--executed); }
-                .legend-dot.in-progress { background: #FFB74D; }
-                .legend-dot.planned { background: #90CAF9; }
-            </style>
-        </div>
-
-        <div class="highlights">
-            <h3>HIGHLIGHTS SECTOR - 2000</h3>
-            <p>En Proceso armado de moldes de pies de Venteo 4 en PK 8+540 y Pórtico estructural en Venteo 2 PK 2+340.</p>
-        </div>
-
-        <div class="table-actions">
-            <button class="btn btn-primary" onclick="resetTable()">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M3 12a9 9 0 1 1 18 0 9 9 0 0 1-18 0z"/>
-                    <path d="M3 12h2"/>
-                    <path d="M19 12h2"/>
-                    <path d="M12 3v2"/>
-                    <path d="M12 19v2"/>
-                </svg>
-                Resetear
-            </button>
-            <button class="btn btn-success" onclick="saveTable()">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                    <polyline points="17 21 17 13 7 13 7 21"/>
-                    <polyline points="7 3 7 8 15 8"/>
-                </svg>
-                Guardar
-            </button>
-        </div>
-        <table class="data-table" id="dataTable2000">
+    <div class="table-container">
+        <table class="data-table" id="obrasTable">
             <thead>
                 <tr>
-                    <th>Item</th>
-                    <th>Nombre</th>
-                    <th>Subtramo</th>
-                    <th>Habilitado</th>
-                    <th>Estatus</th>
-                    <th>% Avance</th>
-                    <th>Observaciones</th>
-                    <th>Acciones</th>
+                    <th>ITEM</th>
+                    <th>NOMBRE</th>
+                    <th>SUBTÍTULO</th>
+                    <th>HABILITADO</th>
+                    <th>ESTATUS</th>
+                    <th>% AVANCE</th>
+                    <th>PROGRESO</th>
+                    <th>ACCIONES</th>
                 </tr>
             </thead>
-            <tbody>
-                <!-- Datos dinámicos aquí -->
-            </tbody>
+            <tbody></tbody>
         </table>
     </div>
 
-    <!-- Los otros sectores tendrán una estructura similar -->
+    <div class="summary-cards">
+        <div class="summary-card">
+            <h4>RESUMEN GENERAL</h4>
+            <p>Sistema con <span id="summaryTotal">20</span> obras de arte totales. <span id="summaryPercentage">35%</span> de las obras están construidas y <span id="summaryFinalized">10%</span> construido completamente.</p>
+        </div>
+        <div class="summary-card">
+            <h4>ESTADO DE HABILITACIÓN</h4>
+            <p><span id="habitationPercentage">65%</span> de las obras están habilitadas (<span id="habitationCount">13 de 20</span>). <span id="disabledPercentage">35%</span> permanecen deshabilitadas y requieren gestión de permisos.</p>
+        </div>
+        <div class="summary-card">
+            <h4>ÁREAS DE ATENCIÓN</h4>
+            <p><span id="attentionCount">9</span> obras no han comenzado (<span id="attentionPercentage">45%</span>). Se recomienda priorizar estos objetivos, especialmente los ya habilitados.</p>
+        </div>
+    </div>
 
     <script>
         // Actualizar fecha
@@ -472,16 +612,17 @@
         // Función para resetear la tabla
         function resetTable() {
             if(confirm('¿Está seguro de resetear la tabla? Se perderán todos los datos.')) {
-                document.querySelector('#dataTable2000 tbody').innerHTML = '';
+                document.querySelector('#obrasTable tbody').innerHTML = '';
                 // Resetear las tarjetas también
                 updateCards();
+                updateCharts();
             }
         }
 
         // Función para guardar la tabla
         function saveTable() {
             const tableData = [];
-            document.querySelectorAll('#dataTable2000 tbody tr').forEach(row => {
+            document.querySelectorAll('#obrasTable tbody tr').forEach(row => {
                 const rowData = {};
                 row.querySelectorAll('td:not(:last-child)').forEach((cell, index) => {
                     const headers = ['Item', 'Nombre', 'Subtramo', 'Habilitado', 'Estatus', 'Avance', 'Observaciones'];
@@ -498,7 +639,7 @@
 
         // Función para popular la tabla
         function populateTable(data) {
-            const tbody = document.querySelector('#dataTable2000 tbody');
+            const tbody = document.querySelector('#obrasTable tbody');
             tbody.innerHTML = '';
             
             data.forEach(row => {
@@ -543,40 +684,72 @@
             
             // Actualizar las tarjetas después de cargar los datos
             updateCards();
+            updateCharts();
         }
 
         // Función para actualizar las tarjetas con los datos de la tabla
         function updateCards() {
-            const rows = document.querySelectorAll('#dataTable2000 tbody tr');
+            const rows = document.querySelectorAll('#obrasTable tbody tr');
             let totalObras = rows.length;
             let obrasHabilitadas = 0;
-            let obrasEjecutadas = 0;
-            let obrasPendientes = 0;
+            let enConstruccion = 0;
+            let noComenzadas = 0;
+            let construidas = 0;
+            let habilitadas = 0;
+            let noHabilitadas = 0;
             
             rows.forEach(row => {
                 const cells = row.querySelectorAll('td');
                 if (cells.length >= 5) {
-                    // Verificar si está habilitada
+                    // Verificar habilitación
                     const habilitadoText = cells[3].textContent.toLowerCase();
                     if (habilitadoText.includes('sí')) {
                         obrasHabilitadas++;
+                        habilitadas++;
+                    } else {
+                        noHabilitadas++;
                     }
                     
                     // Verificar estatus
                     const estatus = cells[4].textContent.toLowerCase();
-                    if (estatus.includes('completado')) {
-                        obrasEjecutadas++;
-                    } else {
-                        obrasPendientes++;
+                    if (estatus.includes('construida') || estatus.includes('completado') || estatus.includes('finalizada')) {
+                        construidas++;
+                    } else if (estatus.includes('construcción') || estatus.includes('progreso')) {
+                        enConstruccion++;
+                    } else if (estatus.includes('no comenzada') || estatus.includes('pendiente')) {
+                        noComenzadas++;
                     }
                 }
             });
             
             // Actualizar las tarjetas
-            document.querySelector('.card:nth-child(1) .card-number').textContent = totalObras;
-            document.querySelector('.card:nth-child(2) .card-number').textContent = obrasHabilitadas;
-            document.querySelector('.card:nth-child(3) .card-number').textContent = obrasEjecutadas;
-            document.querySelector('.card:nth-child(4) .card-number').textContent = obrasPendientes;
+            document.getElementById('totalObras').textContent = totalObras;
+            document.getElementById('obrasHabilitadas').textContent = obrasHabilitadas;
+            document.getElementById('enConstruccion').textContent = enConstruccion;
+            document.getElementById('noComenzadas').textContent = noComenzadas;
+            document.getElementById('construidas').textContent = construidas;
+            document.getElementById('habilitadas').textContent = habilitadas;
+            document.getElementById('noHabilitadas').textContent = noHabilitadas;
+            
+            // Actualizar resúmenes
+            updateSummaryCards(totalObras, construidas, habilitadas, noComenzadas);
+        }
+
+        function updateSummaryCards(total, construidas, habilitadas, noComenzadas) {
+            const constructedPercentage = total > 0 ? Math.round((construidas / total) * 100) : 0;
+            const finalizedPercentage = total > 0 ? Math.round((construidas / total) * 100) : 0;
+            const habitationPercentage = total > 0 ? Math.round((habilitadas / total) * 100) : 0;
+            const disabledPercentage = 100 - habitationPercentage;
+            const attentionPercentage = total > 0 ? Math.round((noComenzadas / total) * 100) : 0;
+            
+            document.getElementById('summaryTotal').textContent = total;
+            document.getElementById('summaryPercentage').textContent = constructedPercentage + '%';
+            document.getElementById('summaryFinalized').textContent = finalizedPercentage + '%';
+            document.getElementById('habitationPercentage').textContent = habitationPercentage + '%';
+            document.getElementById('habitationCount').textContent = `${habilitadas} de ${total}`;
+            document.getElementById('disabledPercentage').textContent = disabledPercentage + '%';
+            document.getElementById('attentionCount').textContent = noComenzadas;
+            document.getElementById('attentionPercentage').textContent = attentionPercentage + '%';
         }
 
         // Funciones de edición y eliminación
@@ -678,6 +851,7 @@
             
             // Actualizar tarjetas después de guardar
             updateCards();
+            updateCharts();
         }
 
         function deleteRow(btn) {
@@ -686,8 +860,380 @@
                 row.remove();
                 // Actualizar tarjetas después de eliminar
                 updateCards();
+                updateCharts();
             }
         }
+
+        // Variables para los gráficos
+        let statusChart = null;
+        let subtramoChart = null;
+
+        // Función para crear los gráficos
+        function createCharts() {
+            // Gráfico de distribución por estatus
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            statusChart = new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Construido', 'En Construcción', 'No Comenzadas'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: ['#4CAF50', '#FF9800', '#f44336'],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 8,
+                                usePointStyle: true,
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.parsed + '%';
+                                }
+                            }
+                        }
+                    },
+                    layout: {
+                        padding: {
+                            top: 2,
+                            bottom: 2
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de distribución por subtramo
+            const subtramoCtx = document.getElementById('subtramoChart').getContext('2d');
+            subtramoChart = new Chart(subtramoCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Cantidad de Obras',
+                        data: [],
+                        backgroundColor: ['#2196F3', '#4CAF50', '#FF9800', '#f44336', '#9C27B0', '#00BCD4', '#795548'],
+                        borderRadius: 4,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.parsed + ' obras';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                font: {
+                                    size: 10
+                                }
+                            },
+                            grid: {
+                                color: '#f0f0f0'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 0,
+                                minRotation: 0,
+                                font: {
+                                    size: 10
+                                }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    layout: {
+                        padding: {
+                            top: 2,
+                            bottom: 2
+                        }
+                    }
+                }
+            });
+        }
+
+        // Función para actualizar los gráficos
+        function updateCharts() {
+            const rows = document.querySelectorAll('#obrasTable tbody tr');
+            let construidas = 0;
+            let enConstruccion = 0;
+            let noComenzadas = 0;
+            let habilitadas = 0;
+            let noHabilitadas = 0;
+            
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length >= 5) {
+                    // Verificar habilitación
+                    const habilitadoText = cells[3].textContent.toLowerCase();
+                    if (habilitadoText.includes('sí')) {
+                        habilitadas++;
+                    } else {
+                        noHabilitadas++;
+                    }
+                    
+                    // Verificar estatus
+                    const estatus = cells[4].textContent.toLowerCase();
+                    if (estatus.includes('construida') || estatus.includes('completado') || estatus.includes('finalizada')) {
+                        construidas++;
+                    } else if (estatus.includes('construcción') || estatus.includes('progreso')) {
+                        enConstruccion++;
+                    } else if (estatus.includes('no comenzada') || estatus.includes('pendiente')) {
+                        noComenzadas++;
+                    }
+                }
+            });
+            
+            // Actualizar gráfico de estatus
+            if (statusChart) {
+                const total = construidas + enConstruccion + noComenzadas;
+                const construidasPct = total > 0 ? Math.round((construidas / total) * 100) : 0;
+                const enConstruccionPct = total > 0 ? Math.round((enConstruccion / total) * 100) : 0;
+                const noComenzadasPct = total > 0 ? Math.round((noComenzadas / total) * 100) : 0;
+                
+                statusChart.data.datasets[0].data = [construidasPct, enConstruccionPct, noComenzadasPct];
+                statusChart.update();
+            }
+            
+            // Actualizar gráfico de subtramo
+            const subtramoCount = {};
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length >= 3) {
+                    const subtramo = cells[2].textContent.trim() || 'Sin Subtramo';
+                    subtramoCount[subtramo] = (subtramoCount[subtramo] || 0) + 1;
+                }
+            });
+            
+            if (subtramoChart) {
+                const labels = Object.keys(subtramoCount);
+                const data = Object.values(subtramoCount);
+                const colors = ['#2196F3', '#4CAF50', '#FF9800', '#f44336', '#9C27B0', '#00BCD4', '#795548'];
+                const backgroundColors = labels.map((_, index) => colors[index % colors.length]);
+                
+                subtramoChart.data.labels = labels;
+                subtramoChart.data.datasets[0].data = data;
+                subtramoChart.data.datasets[0].backgroundColor = backgroundColors;
+                subtramoChart.update();
+            }
+        }
+
+        // Función para filtrar la tabla
+        function filterTable(filterType) {
+            const rows = document.querySelectorAll('#obrasTable tbody tr');
+            
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                if (cells.length >= 5) {
+                    const habilitado = cells[3].textContent.toLowerCase();
+                    const estatus = cells[4].textContent.toLowerCase();
+                    let showRow = false;
+                    
+                    switch(filterType) {
+                        case 'all':
+                            showRow = true;
+                            break;
+                        case 'habilitados':
+                            showRow = habilitado.includes('sí');
+                            break;
+                        case 'no-habilitados':
+                            showRow = habilitado.includes('no');
+                            break;
+                        case 'construidas':
+                            showRow = estatus.includes('construida') || estatus.includes('completado') || estatus.includes('finalizada');
+                            break;
+                        case 'en-construccion':
+                            showRow = estatus.includes('construcción') || estatus.includes('progreso');
+                            break;
+                        case 'no-comenzadas':
+                            showRow = estatus.includes('no comenzada') || estatus.includes('pendiente');
+                            break;
+                    }
+                    
+                    row.style.display = showRow ? '' : 'none';
+                }
+            });
+        }
+
+        // Función para manejar los clics en los filtros
+        function setupFilterHandlers() {
+            const filterTabs = document.querySelectorAll('.filter-tab');
+            
+            filterTabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // Remover clase active de todos los tabs
+                    filterTabs.forEach(t => t.classList.remove('active'));
+                    // Agregar clase active al tab clickeado
+                    this.classList.add('active');
+                    
+                    // Aplicar filtro
+                    const filterType = this.getAttribute('data-filter');
+                    filterTable(filterType);
+                });
+            });
+        }
+
+        // Función para búsqueda en tiempo real
+        function setupSearchHandler() {
+            const searchInput = document.getElementById('searchInput');
+            
+            searchInput.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase();
+                const rows = document.querySelectorAll('#obrasTable tbody tr');
+                
+                rows.forEach(row => {
+                    const cells = row.querySelectorAll('td');
+                    let rowText = '';
+                    cells.forEach(cell => {
+                        rowText += cell.textContent.toLowerCase() + ' ';
+                    });
+                    
+                    const matchesSearch = rowText.includes(searchTerm);
+                    row.style.display = matchesSearch ? '' : 'none';
+                });
+            });
+        }
+
+        // Función para agregar datos de ejemplo
+        function addSampleData() {
+            const sampleData = [
+                {
+                    Item: "OA-001",
+                    Nombre: "Puente Vehicular Norte",
+                    Subtramo: "2000",
+                    Habilitado: "Sí",
+                    Estatus: "Construida",
+                    "% Avance": 100,
+                    Observaciones: "Obra completada según especificaciones"
+                },
+                {
+                    Item: "OA-002", 
+                    Nombre: "Paso Peatonal Este",
+                    Subtramo: "3000",
+                    Habilitado: "Sí",
+                    Estatus: "En Construcción",
+                    "% Avance": 65,
+                    Observaciones: "En progreso, entrega en diciembre"
+                },
+                {
+                    Item: "OA-003",
+                    Nombre: "Túnel Vehicular Sur",
+                    Subtramo: "5000",
+                    Habilitado: "No",
+                    Estatus: "No Comenzada",
+                    "% Avance": 0,
+                    Observaciones: "Pendiente de permisos ambientales"
+                },
+                {
+                    Item: "OA-004",
+                    Nombre: "Viaducto Central",
+                    Subtramo: "2000",
+                    Habilitado: "Sí",
+                    Estatus: "En Construcción", 
+                    "% Avance": 45,
+                    Observaciones: "Requiere materiales adicionales"
+                },
+                {
+                    Item: "OA-005",
+                    Nombre: "Pasarela Peatonal Oeste",
+                    Subtramo: "3000",
+                    Habilitado: "Sí",
+                    Estatus: "Construida",
+                    "% Avance": 100,
+                    Observaciones: "Finalizada exitosamente"
+                },
+                {
+                    Item: "OA-006",
+                    Nombre: "Intercambio Vial",
+                    Subtramo: "5000",
+                    Habilitado: "No",
+                    Estatus: "No Comenzada",
+                    "% Avance": 0,
+                    Observaciones: "Esperando financiamiento"
+                },
+                {
+                    Item: "OA-007",
+                    Nombre: "Puente Ferroviario",
+                    Subtramo: "2000",
+                    Habilitado: "Sí",
+                    Estatus: "Construida",
+                    "% Avance": 100,
+                    Observaciones: "Operativo desde agosto"
+                },
+                {
+                    Item: "OA-008",
+                    Nombre: "Paso Deprimido",
+                    Subtramo: "3000",
+                    Habilitado: "No",
+                    Estatus: "No Comenzada",
+                    "% Avance": 0,
+                    Observaciones: "Estudios preliminares"
+                },
+                {
+                    Item: "OA-009",
+                    Nombre: "Viaducto Elevado",
+                    Subtramo: "5000",
+                    Habilitado: "Sí",
+                    Estatus: "En Construcción",
+                    "% Avance": 80,
+                    Observaciones: "Fase final de construcción"
+                },
+                {
+                    Item: "OA-010",
+                    Nombre: "Túnel de Conexión",
+                    Subtramo: "2000",
+                    Habilitado: "Sí",
+                    Estatus: "En Construcción",
+                    "% Avance": 30,
+                    Observaciones: "Excavación en progreso"
+                }
+            ];
+            
+            populateTable(sampleData);
+        }
+
+        // Función para buscar en la tabla
+
+        // Inicializar gráficos cuando la página se carga
+        document.addEventListener('DOMContentLoaded', function() {
+            createCharts();
+            updateCharts();
+            setupFilterHandlers();
+            setupSearchHandler();
+            
+            // Agregar datos de ejemplo si la tabla está vacía
+            const tableRows = document.querySelectorAll('#obrasTable tbody tr');
+            if (tableRows.length === 0) {
+                addSampleData();
+            }
+        });
     </script>
 </body>
 </html>

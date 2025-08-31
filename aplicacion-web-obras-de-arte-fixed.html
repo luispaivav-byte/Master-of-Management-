@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Obras de Arte</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    
+    <!-- Material Design Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #1976d2;
+            --secondary-color: #424242;
+            --success-color: #4caf50;
+            --warning-color: #ff9800;
+            --error-color: #f44336;
+            --info-color: #2196f3;
+            --background-color: #f5f5f5;
+            --card-background: #ffffff;
+            --text-primary: #212121;
+            --text-secondary: #757575;
+            --border-color: #e0e0e0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), #1565c0);
+            color: white;
+            padding: 30px 20px;
+            margin-bottom: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(25, 118, 210, 0.3);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .controls {
+            background: var(--card-background);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .control-group input,
+        .control-group select {
+            padding: 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            min-width: 200px;
+        }
+
+        .control-group input:focus,
+        .control-group select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1565c0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(25, 118, 210, 0.3);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #388e3c;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #303030;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: linear-gradient(135deg, var(--card-background) 0%, #fafafa 100%);
+            padding: 30px 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            border: 1px solid rgba(255,255,255,0.8);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-color), var(--info-color));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+            border-color: rgba(25, 118, 210, 0.2);
+        }
+
+        .kpi-card:hover::before {
+            opacity: 1;
+        }
+
+        .kpi-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .kpi-icon {
+            font-size: 3.5rem;
+            transition: transform 0.3s ease;
+            background: linear-gradient(135deg, currentColor, currentColor);
+            -webkit-background-clip: text;
+            background-clip: text;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+            flex-shrink: 0;
+        }
+
+        .kpi-card:hover .kpi-icon {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .kpi-value {
+            font-size: 2.8rem;
+            font-weight: 800;
+            line-height: 1;
+            color: var(--text-primary) !important;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .kpi-card:hover .kpi-value {
+            transform: scale(1.05);
+        }
+
+        .kpi-label {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .construido { color: var(--success-color); }
+        .en-construccion { color: var(--warning-color); }
+        .no-habilitado { color: var(--error-color); }
+        .no-comenzado { color: var(--text-secondary); }
+
+        /* Gradientes específicos para cada KPI */
+        .kpi-card:nth-child(1):hover {
+            background: linear-gradient(135deg, rgba(76, 175, 80, 0.05) 0%, rgba(76, 175, 80, 0.02) 100%);
+        }
+
+        .kpi-card:nth-child(2):hover {
+            background: linear-gradient(135deg, rgba(255, 152, 0, 0.05) 0%, rgba(255, 152, 0, 0.02) 100%);
+        }
+
+        .kpi-card:nth-child(3):hover {
+            background: linear-gradient(135deg, rgba(33, 150, 243, 0.05) 0%, rgba(33, 150, 243, 0.02) 100%);
+        }
+
+        .kpi-card:nth-child(4):hover {
+            background: linear-gradient(135deg, rgba(244, 67, 54, 0.05) 0%, rgba(244, 67, 54, 0.02) 100%);
+        }
+
+        .kpi-card:nth-child(5):hover {
+            background: linear-gradient(135deg, rgba(117, 117, 117, 0.05) 0%, rgba(117, 117, 117, 0.02) 100%);
+        }
+
+        /* Efectos de pulso para números */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .kpi-value.updated {
+            animation: pulse 0.6s ease-in-out;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: var(--card-background);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .chart-title {
+            font-size: 1.3rem;
+            font-weight: 500;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+            text-align: center;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .table-container {
+            background: var(--card-background);
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 25px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-title {
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background: #fafafa;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            font-size: 0.95rem;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-construido {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+
+        .status-en-construccion {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .status-no-habilitado {
+            background: #ffebee;
+            color: #d32f2f;
+        }
+
+        .status-no-comenzado {
+            background: #f5f5f5;
+            color: #616161;
+        }
+
+        .progress-bar {
+            width: 80px;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success-color), #66bb6a);
+            transition: width 0.3s ease;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success {
+            background: var(--success-color);
+        }
+
+        .toast.error {
+            background: var(--error-color);
+        }
+
+        .toast.info {
+            background: var(--info-color);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .control-group input,
+            .control-group select {
+                min-width: auto;
+            }
+
+            .kpi-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+
+            .kpi-card {
+                padding: 20px 15px;
+            }
+
+            .kpi-content {
+                gap: 12px;
+            }
+
+            .kpi-top {
+                gap: 12px;
+            }
+
+            .kpi-icon {
+                font-size: 2.8rem;
+            }
+
+            .kpi-value {
+                font-size: 2.2rem;
+            }
+
+            .kpi-label {
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .kpi-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+
+            .kpi-card {
+                padding: 18px 12px;
+            }
+
+            .kpi-content {
+                gap: 8px;
+            }
+
+            .kpi-top {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .kpi-icon {
+                font-size: 2.5rem;
+            }
+
+            .kpi-value {
+                font-size: 2rem;
+            }
+
+            .kpi-label {
+                font-size: 0.8rem;
+                letter-spacing: 0.5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Dashboard de Obras de Arte</h1>
+            <p>Sistema de gestión y monitoreo de proyectos artísticos</p>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>Buscar obra</label>
+                <input type="text" id="searchInput" placeholder="Buscar por nombre...">
+            </div>
+            
+            <div class="control-group">
+                <label>Filtrar por estatus</label>
+                <select id="statusFilter">
+                    <option value="todos">Todos los estatus</option>
+                    <option value="Construido">Construido</option>
+                    <option value="En Construcción">En Construcción</option>
+                    <option value="No Habilitado">No Habilitado</option>
+                    <option value="No Comenzado">No Comenzado</option>
+                </select>
+            </div>
+
+            <button class="btn btn-secondary" id="clearFiltersBtn">
+                <span class="material-icons">clear</span>
+                Limpiar filtros
+            </button>
+            
+            <button class="btn btn-success" id="importBtn">
+                <span class="material-icons">upload_file</span>
+                Importar Excel
+            </button>
+            
+            <button class="btn btn-primary" id="exportBtn">
+                <span class="material-icons">download</span>
+                Exportar Excel
+            </button>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-content">
+                    <div class="kpi-top">
+                        <span class="material-icons kpi-icon" style="color: var(--primary-color);">assessment</span>
+                        <div class="kpi-value" id="kpi-total">0</div>
+                    </div>
+                    <div class="kpi-label">Total #OA</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-content">
+                    <div class="kpi-top">
+                        <span class="material-icons kpi-icon construido">check_circle</span>
+                        <div class="kpi-value" id="kpi-construido">0</div>
+                    </div>
+                    <div class="kpi-label">Construido</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-content">
+                    <div class="kpi-top">
+                        <span class="material-icons kpi-icon en-construccion">construction</span>
+                        <div class="kpi-value" id="kpi-en-construccion">0</div>
+                    </div>
+                    <div class="kpi-label">En Construcción</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-content">
+                    <div class="kpi-top">
+                        <span class="material-icons kpi-icon no-habilitado">block</span>
+                        <div class="kpi-value" id="kpi-no-habilitado">0</div>
+                    </div>
+                    <div class="kpi-label">No Habilitado</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-content">
+                    <div class="kpi-top">
+                        <span class="material-icons kpi-icon no-comenzado">schedule</span>
+                        <div class="kpi-value" id="kpi-no-comenzado">0</div>
+                    </div>
+                    <div class="kpi-label">No Comenzado</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">Distribución por Estatus</div>
+                <div class="chart-wrapper">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">Obras por Subtramo</div>
+                <div class="chart-wrapper">
+                    <canvas id="subtramoChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container">
+            <div class="table-header">
+                <div class="table-title">Listado de Obras</div>
+                <div id="table-count">0 obras</div>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Nombre</th>
+                            <th>Subtramo</th>
+                            <th>Habilitado</th>
+                            <th>Estatus</th>
+                            <th>Avance</th>
+                            <th>Observaciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Data will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden file input -->
+    <input type="file" id="fileInput" accept=".xlsx,.xls" style="display: none;">
+
+    <script>
+        // Global state
+        const appState = {
+            data: [],
+            filteredData: [],
+            charts: {}
+        };
+
+        // Sample data for initial display
+        const sampleData = [
+            {
+                item: 1,
+                nombre: "Escultura Central Plaza",
+                subtramo: "Centro Histórico",
+                habilitado: "Sí",
+                estatus: "Construido",
+                avance: 100,
+                observaciones: "Obra completada según cronograma"
+            },
+            {
+                item: 2,
+                nombre: "Mural Historia Local",
+                subtramo: "Avenida Principal",
+                habilitado: "Sí",
+                estatus: "En Construcción",
+                avance: 75,
+                observaciones: "Avance según lo planificado"
+            },
+            {
+                item: 3,
+                nombre: "Monumento a los Fundadores",
+                subtramo: "Plaza Central",
+                habilitado: "No",
+                estatus: "No Comenzado",
+                avance: 0,
+                observaciones: "Pendiente aprobación presupuestal"
+            },
+            {
+                item: 4,
+                nombre: "Fuente Ornamental",
+                subtramo: "Parque Norte",
+                habilitado: "Sí",
+                estatus: "Construido",
+                avance: 100,
+                observaciones: "Obra completada el mes pasado"
+            },
+            {
+                item: 5,
+                nombre: "Plaza de las Artes",
+                subtramo: "Distrito Cultural",
+                habilitado: "No",
+                estatus: "No Habilitado",
+                avance: 0,
+                observaciones: "Proyecto suspendido temporalmente"
+            }
+        ];
+
+        // Initialize with sample data
+        appState.data = [...sampleData];
+        appState.filteredData = [...sampleData];
+
+        // Chart configuration
+        Chart.register(ChartDataLabels);
+
+        // Initialize charts
+        function initializeCharts() {
+            // Status distribution chart (Donut)
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            appState.charts.statusChart = new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: [
+                            '#4caf50',
+                            '#ff9800', 
+                            '#2196f3',
+                            '#f44336',
+                            '#757575'
+                        ],
+                        borderWidth: 0,
+                        cutout: '60%'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        },
+                        datalabels: {
+                            color: 'white',
+                            font: {
+                                weight: 'bold',
+                                size: 14
+                            },
+                            formatter: (value, context) => {
+                                if (value === 0) return '';
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                return percentage + '%';
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Subtramo chart (Bar)
+            const subtramoCtx = document.getElementById('subtramoChart').getContext('2d');
+            appState.charts.subtramoChart = new Chart(subtramoCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Cantidad de Obras',
+                        data: [],
+                        backgroundColor: '#1976d2',
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            color: '#1976d2',
+                            font: {
+                                weight: 'bold'
+                            },
+                            formatter: (value) => value > 0 ? value : ''
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                callback: function(value) {
+                                    return Number.isInteger(value) ? value : '';
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: 'Cantidad N°',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 45
+                            },
+                            title: {
+                                display: true,
+                                text: 'Subtramos',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update KPIs with animation
+        function updateKPIs() {
+            const statusCounts = {
+                'Construido': 0,
+                'En Construcción': 0,
+                'No Habilitado': 0,
+                'No Comenzado': 0
+            };
+
+            appState.filteredData.forEach(item => {
+                if (statusCounts.hasOwnProperty(item.estatus)) {
+                    statusCounts[item.estatus]++;
+                }
+            });
+
+            // Calcular total
+            const total = appState.filteredData.length;
+
+            // Update with animation
+            const kpiElements = [
+                { id: 'kpi-total', value: total },
+                { id: 'kpi-construido', value: statusCounts['Construido'] },
+                { id: 'kpi-en-construccion', value: statusCounts['En Construcción'] },
+                { id: 'kpi-no-habilitado', value: statusCounts['No Habilitado'] },
+                { id: 'kpi-no-comenzado', value: statusCounts['No Comenzado'] }
+            ];
+
+            kpiElements.forEach(({ id, value }) => {
+                const element = document.getElementById(id);
+                const currentValue = parseInt(element.textContent) || 0;
+                
+                if (currentValue !== value) {
+                    element.classList.add('updated');
+                    
+                    // Animate the number change
+                    animateNumber(element, currentValue, value, 800);
+                    
+                    // Remove animation class after animation
+                    setTimeout(() => {
+                        element.classList.remove('updated');
+                    }, 600);
+                }
+            });
+        }
+
+        // Animate number change
+        function animateNumber(element, start, end, duration) {
+            const startTime = performance.now();
+            
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Easing function for smooth animation
+                const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+                const current = Math.round(start + (end - start) * easeOutQuart);
+                
+                element.textContent = current;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+            
+            requestAnimationFrame(update);
+        }
+
+        // Update charts
+        function updateCharts() {
+            // Status chart
+            const statusCounts = {};
+            appState.filteredData.forEach(item => {
+                statusCounts[item.estatus] = (statusCounts[item.estatus] || 0) + 1;
+            });
+
+            const statusLabels = Object.keys(statusCounts);
+            const statusValues = Object.values(statusCounts);
+
+            appState.charts.statusChart.data.labels = statusLabels;
+            appState.charts.statusChart.data.datasets[0].data = statusValues;
+            appState.charts.statusChart.update();
+
+            // Subtramo chart
+            const subtramoCounts = {};
+            appState.filteredData.forEach(item => {
+                subtramoCounts[item.subtramo] = (subtramoCounts[item.subtramo] || 0) + 1;
+            });
+
+            const subtramoLabels = Object.keys(subtramoCounts);
+            const subtramoValues = Object.values(subtramoCounts);
+
+            // Calcular el máximo y ajustar la escala
+            const maxValue = Math.max(...subtramoValues, 0);
+            const suggestedMax = maxValue + 2; // Agregar 2 unidades más
+
+            appState.charts.subtramoChart.data.labels = subtramoLabels;
+            appState.charts.subtramoChart.data.datasets[0].data = subtramoValues;
+            
+            // Actualizar la escala del eje Y
+            appState.charts.subtramoChart.options.scales.y.max = suggestedMax;
+            
+            appState.charts.subtramoChart.update();
+        }
+
+        // Render table
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            appState.filteredData.forEach(item => {
+                const row = document.createElement('tr');
+                
+                const statusClass = item.estatus.toLowerCase()
+                    .replace(/\s+/g, '-')
+                    .replace(/ó/g, 'o')
+                    .replace(/ñ/g, 'n');
+
+                row.innerHTML = `
+                    <td>${item.item}</td>
+                    <td><strong>${item.nombre}</strong></td>
+                    <td>${item.subtramo}</td>
+                    <td>${item.habilitado}</td>
+                    <td><span class="status-badge status-${statusClass}">${item.estatus}</span></td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${item.avance}%"></div>
+                            </div>
+                            <span style="font-size: 0.9rem; color: #666;">${item.avance}%</span>
+                        </div>
+                    </td>
+                    <td>${item.observaciones}</td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+
+            document.getElementById('table-count').textContent = `${appState.filteredData.length} obras`;
+        }
+
+        // Filter data
+        function filterData() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            appState.filteredData = appState.data.filter(item => {
+                const matchesSearch = item.nombre.toLowerCase().includes(searchTerm) ||
+                                    item.subtramo.toLowerCase().includes(searchTerm) ||
+                                    item.observaciones.toLowerCase().includes(searchTerm);
+                
+                const matchesStatus = statusFilter === 'todos' || item.estatus === statusFilter;
+
+                return matchesSearch && matchesStatus;
+            });
+
+            updateKPIs();
+            updateCharts();
+            renderTable();
+        }
+
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('show'), 100);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => document.body.removeChild(toast), 300);
+            }, 3000);
+        }
+
+        // Export to Excel
+        function exportToExcel() {
+            const data = [
+                ['ITEM', 'NOMBRE', 'SUBTRAMO', 'HABILITADO', 'ESTATUS', 'AVANCE', 'OBSERVACIONES'],
+                ...appState.filteredData.map(item => [
+                    item.item,
+                    item.nombre,
+                    item.subtramo,
+                    item.habilitado,
+                    item.estatus,
+                    item.avance,
+                    item.observaciones
+                ])
+            ];
+
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Obras');
+            XLSX.writeFile(wb, 'obras_de_arte.xlsx');
+            
+            showToast('Archivo Excel exportado exitosamente', 'success');
+        }
+
+        // File Handling - FIXED VERSION
+        function handleFileUpload(file) {
+            console.log('=== INICIO PROCESAMIENTO ===');
+            console.log('Archivo:', file.name, 'Tipo:', file.type, 'Tamaño:', file.size);
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                console.log('FileReader completado');
+                try {
+                    console.log('Verificando XLSX disponible:', typeof XLSX);
+                    if (typeof XLSX === 'undefined') {
+                        throw new Error('Biblioteca XLSX no está cargada');
+                    }
+                    
+                    console.log('Creando Uint8Array...');
+                    const data = new Uint8Array(e.target.result);
+                    console.log('Data length:', data.length);
+                    
+                    console.log('Leyendo workbook...');
+                    const workbook = XLSX.read(data, { 
+                        type: 'array', 
+                        cellDates: true, 
+                        cellNF: false, 
+                        cellText: false 
+                    });
+                    
+                    console.log('Workbook creado:', workbook);
+                    console.log('Hojas disponibles:', workbook.SheetNames);
+                    
+                    if (workbook.SheetNames.length === 0) {
+                        throw new Error('No se encontraron hojas en el archivo');
+                    }
+                    
+                    const sheetName = workbook.SheetNames[0];
+                    console.log('Procesando hoja:', sheetName);
+                    const worksheet = workbook.Sheets[sheetName];
+                    
+                    console.log('Convirtiendo a JSON...');
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { 
+                        header: 1, 
+                        defval: '',
+                        raw: false
+                    });
+                    console.log('JSON data extracted:', jsonData);
+                    console.log('Número de filas:', jsonData.length);
+
+                    if (jsonData.length <= 1) {
+                        throw new Error('El archivo está vacío o solo tiene encabezados');
+                    }
+
+                    console.log('Procesando datos...');
+                    const processedData = [];
+                    
+                    // Empezar desde la fila 1 (saltear encabezados)
+                    for (let i = 1; i < jsonData.length; i++) {
+                        const row = jsonData[i];
+                        console.log('Procesando fila', i, ':', row);
+                        
+                        // Verificar que la fila tenga al menos un nombre
+                        const nombre = (row[1] || '').toString().trim();
+                        if (nombre && nombre !== '') {
+                            const item = {
+                                item: parseInt(row[0]) || i,
+                                nombre: nombre,
+                                subtramo: (row[2] || '').toString().trim(),
+                                habilitado: (row[3] || 'No').toString().trim(),
+                                estatus: (row[4] || 'No Comenzado').toString().trim(),
+                                avance: parseFloat(row[5]) || 0,
+                                observaciones: (row[6] || '').toString().trim()
+                            };
+                            processedData.push(item);
+                            console.log('Item procesado:', item);
+                        }
+                    }
+
+                    console.log('Total procesado:', processedData.length);
+
+                    if (processedData.length > 0) {
+                        appState.data = processedData;
+                        appState.filteredData = [...appState.data];
+                        
+                        console.log('Actualizando UI...');
+                        updateKPIs();
+                        updateCharts();
+                        renderTable();
+                        
+                        showToast(`${processedData.length} obras importadas exitosamente`, 'success');
+                        console.log('=== IMPORTACIÓN EXITOSA ===');
+                    } else {
+                        throw new Error('No se encontraron datos válidos en el archivo');
+                    }
+                } catch (error) {
+                    console.error('Error detallado:', error);
+                    console.error('Stack trace:', error.stack);
+                    showToast('Error al procesar archivo: ' + error.message, 'error');
+                }
+            };
+            
+            reader.onerror = function(error) {
+                console.error('FileReader error:', error);
+                showToast('Error al leer el archivo', 'error');
+            };
+            
+            console.log('Starting to read file...');
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, initializing...');
+            
+            initializeCharts();
+            updateKPIs();
+            updateCharts();
+            renderTable();
+
+            // Import button
+            document.getElementById('importBtn').addEventListener('click', function() {
+                console.log('Botón importar clicked');
+                const fileInput = document.getElementById('fileInput');
+                if (fileInput) {
+                    fileInput.click();
+                    console.log('File input clicked');
+                } else {
+                    console.error('File input no encontrado');
+                }
+            });
+
+            // File input
+            document.getElementById('fileInput').addEventListener('change', function(e) {
+                console.log('File input change event triggered');
+                const file = e.target.files[0];
+                if (file) {
+                    console.log('Archivo seleccionado:', file.name, file.type);
+                    if (typeof XLSX === 'undefined') {
+                        showToast('Error: Biblioteca XLSX no cargada', 'error');
+                        return;
+                    }
+                    handleFileUpload(file);
+                } else {
+                    console.log('No se seleccionó archivo');
+                }
+            });
+
+            // Export button
+            document.getElementById('exportBtn').addEventListener('click', exportToExcel);
+
+            // Search input
+            document.getElementById('searchInput').addEventListener('input', filterData);
+
+            // Status filter
+            document.getElementById('statusFilter').addEventListener('change', filterData);
+
+            // Clear filters
+            document.getElementById('clearFiltersBtn').addEventListener('click', function() {
+                document.getElementById('searchInput').value = '';
+                document.getElementById('statusFilter').value = 'todos';
+                filterData();
+            });
+
+            console.log('Inicialización completa');
+        });
+    </script>
+</body>
+</html>

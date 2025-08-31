@@ -1,13 +1,23 @@
-# Dashboard de Obras de Arte
+# Aplicación Web - Obras de Arte
 
-Un dashboard interactivo para el control y seguimiento de obras de arte en construcción.
+Dashboard interactivo para gestión y monitoreo de obras de arte con funcionalidades completas de importación/exportación de Excel.
 
-## Características
+## 🚀 Características
 
-- 📊 **Dashboard interactivo** con tarjetas de estadísticas en tiempo real
-- 📁 **Carga de archivos Excel** (.xlsx, .xls) 
-- ✏️ **Edición en línea** de todos los campos de la tabla
-- 📈 **Porcentajes de avance** con formato automático (0-100%)
+- **Dashboard Interactivo**: 5 KPI cards con animaciones y diseño optimizado
+- **Gráficos Dinámicos**: Chart.js con etiquetas, porcentajes y configuración completa
+- **Excel Import/Export**: Funcionalidad completa de carga y descarga de datos
+- **Diseño Responsive**: Material Design adaptable a todos los dispositivos
+- **Filtros y Búsqueda**: Sistema de filtrado avanzado por estatus y texto
+- **Servidor HTTP**: Python servidor integrado en puerto 8000
+
+## 📋 Archivos Principales
+
+- `aplicacion-web-obras-de-arte-fixed.html` - Dashboard principal (versión final optimizada)
+- `test_excel.py` - Generador de archivos Excel de prueba
+- `README.md` - Documentación completa del proyecto
+
+## 🛠️ Tecnologías Utilizadas
 - 🗂️ **Múltiples sectores** (2000, 3000, 5000+6000)
 - 💾 **Exportación** a Excel e imagen PNG
 - 🔄 **Actualización automática** de estadísticas

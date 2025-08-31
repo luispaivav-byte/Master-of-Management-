@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Excel Import</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .upload-area { border: 2px dashed #ccc; padding: 20px; text-align: center; margin: 20px 0; }
+        .btn { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        .btn:hover { background: #0056b3; }
+        #result { margin-top: 20px; padding: 10px; background: #f8f9fa; border-radius: 4px; }
+        .error { background: #f8d7da; color: #721c24; }
+        .success { background: #d4edda; color: #155724; }
+    </style>
+</head>
+<body>
+    <h1>Test de Importación Excel</h1>
+    
+    <div class="upload-area">
+        <input type="file" id="fileInput" accept=".xlsx,.xls" style="display: none;">
+        <button class="btn" onclick="document.getElementById('fileInput').click()">Seleccionar Archivo Excel</button>
+        <p>Formatos soportados: .xlsx, .xls</p>
+    </div>
+    
+    <div id="result"></div>
+    <div id="data-display"></div>
+
+    <script>
+        console.log('Script cargado correctamente');
+        
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            console.log('Archivo seleccionado');
+            const file = e.target.files[0];
+            if (file) {
+                console.log('Archivo:', file.name, 'Tamaño:', file.size);
+                handleFileUpload(file);
+            }
+        });
+
+        function handleFileUpload(file) {
+            console.log('=== INICIO PROCESAMIENTO ===');
+            console.log('Archivo:', file.name);
+            console.log('Tipo:', file.type);
+            console.log('Tamaño:', file.size);
+            
+            showResult('Procesando archivo...', 'info');
+            
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                console.log('FileReader completado');
+                
+                try {
+                    console.log('Creando Uint8Array...');
+                    const data = new Uint8Array(e.target.result);
+                    console.log('Data length:', data.length);
+                    
+                    console.log('Verificando si XLSX está disponible:', typeof XLSX);
+                    if (typeof XLSX === 'undefined') {
+                        throw new Error('Biblioteca XLSX no está cargada');
+                    }
+                    
+                    console.log('Leyendo workbook...');
+                    const workbook = XLSX.read(data, { 
+                        type: 'array',
+                        cellDates: true,
+                        cellNF: false,
+                        cellText: false
+                    });
+                    
+                    console.log('Workbook creado:', workbook);
+                    console.log('Hojas disponibles:', workbook.SheetNames);
+                    
+                    if (workbook.SheetNames.length === 0) {
+                        throw new Error('No se encontraron hojas en el archivo');
+                    }
+                    
+                    const sheetName = workbook.SheetNames[0];
+                    console.log('Procesando hoja:', sheetName);
+                    
+                    const worksheet = workbook.Sheets[sheetName];
+                    console.log('Worksheet:', worksheet);
+                    
+                    console.log('Convirtiendo a JSON...');
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { 
+                        header: 1,
+                        defval: '',
+                        raw: false
+                    });
+                    
+                    console.log('Datos JSON:', jsonData);
+                    console.log('Número de filas:', jsonData.length);
+                    
+                    if (jsonData.length === 0) {
+                        throw new Error('El archivo está vacío');
+                    }
+                    
+                    // Mostrar los primeros datos
+                    let resultHTML = '<h3>Datos extraídos:</h3>';
+                    resultHTML += '<p><strong>Filas encontradas:</strong> ' + jsonData.length + '</p>';
+                    
+                    if (jsonData.length > 0) {
+                        resultHTML += '<h4>Encabezados (primera fila):</h4>';
+                        resultHTML += '<pre>' + JSON.stringify(jsonData[0], null, 2) + '</pre>';
+                    }
+                    
+                    if (jsonData.length > 1) {
+                        resultHTML += '<h4>Primera fila de datos:</h4>';
+                        resultHTML += '<pre>' + JSON.stringify(jsonData[1], null, 2) + '</pre>';
+                    }
+                    
+                    document.getElementById('data-display').innerHTML = resultHTML;
+                    showResult('✅ Archivo procesado exitosamente', 'success');
+                    
+                } catch (error) {
+                    console.error('ERROR DETALLADO:', error);
+                    console.error('Stack trace:', error.stack);
+                    showResult('❌ Error: ' + error.message, 'error');
+                }
+            };
+            
+            reader.onerror = function(error) {
+                console.error('Error del FileReader:', error);
+                showResult('❌ Error al leer el archivo', 'error');
+            };
+            
+            console.log('Iniciando lectura del archivo...');
+            reader.readAsArrayBuffer(file);
+        }
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = message;
+            resultDiv.className = type;
+            console.log('RESULTADO:', message);
+        }
+    </script>
+</body>
+</html>

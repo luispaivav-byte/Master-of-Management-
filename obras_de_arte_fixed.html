@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Obras de Arte - Control de Ejecución</title>
+    <!-- SheetJS para manejo de Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- html2canvas para exportar a imagen -->
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <!-- Chart.js para gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        :root {
+            --color-2000: #FFC700;
+            --color-3000: #00B050;
+            --color-5000: #002060;
+            --blue-primary: #0074B2;
+            --blue-dark: #003366;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            padding: 10px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--blue-dark), var(--blue-primary));
+            color: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        /* Sección de Gráficos */
+        .charts-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 10px 0;
+            padding: 0 15px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 8px;
+            padding: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            height: 120px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-container h3 {
+            margin: 0 0 5px 0;
+            color: #333;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .chart-container canvas {
+            flex: 1;
+            max-width: 100%;
+            max-height: 100px !important;
+            width: 100% !important;
+            height: 100px !important;
+        }
+
+        @media (max-width: 768px) {
+            .charts-section {
+                grid-template-columns: 1fr;
+                padding: 0 15px;
+                max-width: 400px;
+            }
+            
+            .chart-container {
+                height: 100px;
+            }
+            
+            .chart-container canvas {
+                max-height: 80px !important;
+                height: 80px !important;
+            }
+        }
+
+        /* Cards de Resumen */
+        .summary-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .summary-card h3 {
+            font-size: 28px;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .summary-card p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        /* Controles */
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 15px 0;
+            align-items: center;
+        }
+
+        .file-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: var(--blue-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--blue-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+
+        .btn-filter {
+            background: #f8f9fa;
+            color: #495057;
+            border: 1px solid #dee2e6;
+        }
+
+        .btn-filter.active {
+            background: var(--blue-primary);
+            color: white;
+            border-color: var(--blue-primary);
+        }
+
+        .search-box {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            width: 250px;
+        }
+
+        /* Tabla */
+        .table-section {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-top: 15px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        th {
+            background: linear-gradient(135deg, var(--blue-dark), var(--blue-primary));
+            color: white;
+            padding: 10px 8px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .status-construido { color: #28a745; font-weight: bold; }
+        .status-en-construccion { color: #ffc107; font-weight: bold; }
+        .status-no-comenzada { color: #dc3545; font-weight: bold; }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background-color: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .btn-edit, .btn-save, .btn-cancel {
+            padding: 4px 8px;
+            margin: 0 2px;
+            font-size: 11px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-edit {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-save {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-cancel {
+            background: #6c757d;
+            color: white;
+        }
+
+        .edit-input {
+            width: 100%;
+            padding: 2px 4px;
+            font-size: 11px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+
+        /* Insights */
+        .insights-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .insight-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .insight-card h3 {
+            color: var(--blue-dark);
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .insight-card p {
+            color: #666;
+            line-height: 1.6;
+            margin: 0;
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .filters {
+                justify-content: flex-start;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .file-controls {
+                justify-content: center;
+            }
+
+            .header h1 {
+                font-size: 18px;
+            }
+
+            .summary-card h3 {
+                font-size: 24px;
+            }
+
+            .btn {
+                font-size: 12px;
+                padding: 6px 12px;
+            }
+        }
+
+        @media print {
+            body {
+                background: white;
+            }
+            
+            .header, .controls {
+                break-after: avoid;
+            }
+            
+            .chart-container {
+                break-inside: avoid;
+            }
+            
+            .table-section {
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Tablero de Control - Obras de Arte de Ejecución</h1>
+    </div>
+
+    <div class="container">
+        <!-- Sección de Resumen -->
+        <div class="summary-section">
+            <div class="summary-card">
+                <h3 id="totalObras">0</h3>
+                <p>Total de Obras</p>
+            </div>
+            <div class="summary-card">
+                <h3 id="construidas">0</h3>
+                <p>Construidas</p>
+            </div>
+            <div class="summary-card">
+                <h3 id="enConstruccion">0</h3>
+                <p>En Construcción</p>
+            </div>
+            <div class="summary-card">
+                <h3 id="noComenzadas">0</h3>
+                <p>No Comenzadas</p>
+            </div>
+        </div>
+
+        <!-- Sección de Gráficos -->
+        <div class="charts-section">
+            <div class="chart-container">
+                <h3>Gráfico de Estatus de Obras</h3>
+                <canvas id="statusChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>Distribución por Subtramo</h3>
+                <canvas id="subtramoChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Controles -->
+        <div class="controls">
+            <div class="file-controls">
+                <button class="btn btn-primary" onclick="document.getElementById('excelFile').click();">
+                    <span class="material-icons" style="font-size: 16px;">upload_file</span>
+                    Importar Excel
+                </button>
+                <input type="file" id="excelFile" accept=".xlsx,.xls" style="display: none;" onchange="handleFile(this)">
+                <input type="text" id="searchBox" class="search-box" placeholder="Buscar obra..." onkeyup="filterTable()">
+            </div>
+            <div class="filters">
+                <button class="btn btn-filter active" onclick="filterByStatus('Todos')">Todos</button>
+                <button class="btn btn-filter" onclick="filterByStatus('Construido')">Construidas</button>
+                <button class="btn btn-filter" onclick="filterByStatus('En Construcción')">En Construcción</button>
+                <button class="btn btn-filter" onclick="filterByStatus('No Comenzada')">Pendientes</button>
+            </div>
+        </div>
+
+        <!-- Tabla -->
+        <div class="table-section">
+            <div class="table-container">
+                <table id="obrasTable">
+                    <thead>
+                        <tr>
+                            <th>ITEM</th>
+                            <th>NOMBRE</th>
+                            <th>SUBTRAMO</th>
+                            <th>ESTATUS</th>
+                            <th>% AVANCE</th>
+                            <th>PROGRESO</th>
+                            <th>ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Los datos se cargarán aquí -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Insights -->
+        <div class="insights-section">
+            <div class="insight-card">
+                <h3>RESUMEN GENERAL</h3>
+                <p id="resumenGeneral">Sistema con 0 obras de arte totales. 0% de las obras están construidas y 0% finalizadas completamente.</p>
+            </div>
+            <div class="insight-card">
+                <h3>ESTADO DE CONSTRUCCIÓN</h3>
+                <p id="estadoConstruccion">0% de las obras están construidas (0 de 0). 0% permanecen sin comenzar y requieren gestión de permisos.</p>
+            </div>
+            <div class="insight-card">
+                <h3>ÁREAS DE ATENCIÓN</h3>
+                <p id="areasAtencion">0 obras no han comenzado (0%). Se recomienda priorizar estos objetivos, especialmente los ya habilitados.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Datos de ejemplo
+        let obrasData = [];
+        let filteredData = [];
+        let currentFilter = 'Todos';
+
+        // Variables para los gráficos
+        let statusChart = null;
+        let subtramoChart = null;
+
+        // Función para crear los gráficos
+        function createCharts() {
+            // Gráfico de distribución por estatus
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            statusChart = new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Construido', 'En Construcción', 'No Comenzadas'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: ['#4CAF50', '#FF9800', '#f44336'],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 8,
+                                usePointStyle: true,
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.parsed + '%';
+                                }
+                            }
+                        }
+                    },
+                    layout: {
+                        padding: {
+                            top: 2,
+                            bottom: 2
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de distribución por subtramo
+            const subtramoCtx = document.getElementById('subtramoChart').getContext('2d');
+            subtramoChart = new Chart(subtramoCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Cantidad de Obras',
+                        data: [],
+                        backgroundColor: ['#2196F3', '#4CAF50', '#FF9800', '#f44336', '#9C27B0', '#00BCD4', '#795548'],
+                        borderRadius: 4,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.parsed + ' obras';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                font: {
+                                    size: 10
+                                }
+                            },
+                            grid: {
+                                color: '#f0f0f0'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 0,
+                                minRotation: 0,
+                                font: {
+                                    size: 10
+                                }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    layout: {
+                        padding: {
+                            top: 2,
+                            bottom: 2
+                        }
+                    }
+                }
+            });
+        }
+
+        // Función para actualizar los gráficos
+        function updateCharts() {
+            const rows = document.querySelectorAll('#obrasTable tbody tr');
+            let construidas = 0;
+            let enConstruccion = 0;
+            let noComenzadas = 0;
+            
+            const subtramoCount = {};
+            
+            filteredData.forEach(obra => {
+                const status = obra.estatus;
+                if (status === 'Construido') construidas++;
+                else if (status === 'En Construcción') enConstruccion++;
+                else if (status === 'No Comenzada') noComenzadas++;
+                
+                const subtramo = obra.subtramo || 'Sin Subtramo';
+                subtramoCount[subtramo] = (subtramoCount[subtramo] || 0) + 1;
+            });
+
+            const total = construidas + enConstruccion + noComenzadas;
+            
+            // Actualizar gráfico de estatus
+            if (statusChart) {
+                const construidasPct = total > 0 ? Math.round((construidas / total) * 100) : 0;
+                const enConstruccionPct = total > 0 ? Math.round((enConstruccion / total) * 100) : 0;
+                const noComenzadasPct = total > 0 ? Math.round((noComenzadas / total) * 100) : 0;
+                
+                statusChart.data.datasets[0].data = [construidasPct, enConstruccionPct, noComenzadasPct];
+                statusChart.update();
+            }
+            
+            // Actualizar gráfico de subtramos
+            if (subtramoChart) {
+                const labels = Object.keys(subtramoCount);
+                const data = Object.values(subtramoCount);
+                
+                subtramoChart.data.labels = labels;
+                subtramoChart.data.datasets[0].data = data;
+                subtramoChart.update();
+            }
+        }
+
+        // Función para manejar archivos Excel
+        function handleFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+                    if (jsonData.length > 1) {
+                        obrasData = jsonData.slice(1).map((row, index) => ({
+                            item: row[0] || index + 1,
+                            nombre: row[1] || '',
+                            subtramo: row[2] || '',
+                            estatus: row[3] || 'No Comenzada',
+                            avance: parseFloat(row[4]) || 0
+                        })).filter(obra => obra.nombre && obra.nombre.trim() !== '');
+
+                        filteredData = [...obrasData];
+                        populateTable();
+                        updateCards();
+                        updateCharts();
+                        updateInsights();
+                    }
+                } catch (error) {
+                    alert('Error al procesar el archivo: ' + error.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Función para poblar la tabla
+        function populateTable() {
+            const tbody = document.querySelector('#obrasTable tbody');
+            tbody.innerHTML = '';
+
+            filteredData.forEach((obra, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${obra.item}</td>
+                    <td class="editable" data-field="nombre" data-index="${index}">${obra.nombre}</td>
+                    <td class="editable" data-field="subtramo" data-index="${index}">${obra.subtramo}</td>
+                    <td class="editable status-${obra.estatus.toLowerCase().replace(' ', '-')}" data-field="estatus" data-index="${index}">${obra.estatus}</td>
+                    <td class="editable" data-field="avance" data-index="${index}">${obra.avance}%</td>
+                    <td>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${obra.avance}%"></div>
+                        </div>
+                    </td>
+                    <td>
+                        <button class="btn-edit" onclick="editRow(${index})">Editar</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Función para editar fila
+        function editRow(index) {
+            const row = document.querySelector(`tr:nth-child(${index + 1})`);
+            const editableCells = row.querySelectorAll('.editable');
+            
+            editableCells.forEach(cell => {
+                const field = cell.dataset.field;
+                const value = field === 'avance' ? cell.textContent.replace('%', '') : cell.textContent;
+                
+                if (field === 'estatus') {
+                    cell.innerHTML = `
+                        <select class="edit-input">
+                            <option value="Construido" ${value === 'Construido' ? 'selected' : ''}>Construido</option>
+                            <option value="En Construcción" ${value === 'En Construcción' ? 'selected' : ''}>En Construcción</option>
+                            <option value="No Comenzada" ${value === 'No Comenzada' ? 'selected' : ''}>No Comenzada</option>
+                        </select>
+                    `;
+                } else {
+                    cell.innerHTML = `<input type="text" class="edit-input" value="${value}">`;
+                }
+            });
+            
+            const actionCell = row.querySelector('td:last-child');
+            actionCell.innerHTML = `
+                <button class="btn-save" onclick="saveRow(${index})">Guardar</button>
+                <button class="btn-cancel" onclick="cancelEdit(${index})">Cancelar</button>
+            `;
+        }
+
+        // Función para guardar fila editada
+        function saveRow(index) {
+            const row = document.querySelector(`tr:nth-child(${index + 1})`);
+            const editableCells = row.querySelectorAll('.editable');
+            
+            editableCells.forEach(cell => {
+                const field = cell.dataset.field;
+                const input = cell.querySelector('.edit-input');
+                let value = input.value;
+                
+                if (field === 'avance') {
+                    value = parseFloat(value) || 0;
+                    filteredData[index][field] = value;
+                    cell.textContent = value + '%';
+                } else {
+                    filteredData[index][field] = value;
+                    cell.textContent = value;
+                }
+                
+                if (field === 'estatus') {
+                    cell.className = `editable status-${value.toLowerCase().replace(' ', '-')}`;
+                }
+            });
+            
+            // Actualizar progreso
+            const progressFill = row.querySelector('.progress-fill');
+            progressFill.style.width = filteredData[index].avance + '%';
+            
+            const actionCell = row.querySelector('td:last-child');
+            actionCell.innerHTML = `<button class="btn-edit" onclick="editRow(${index})">Editar</button>`;
+            
+            updateCards();
+            updateCharts();
+            updateInsights();
+        }
+
+        // Función para cancelar edición
+        function cancelEdit(index) {
+            populateTable();
+        }
+
+        // Función para actualizar tarjetas de resumen
+        function updateCards() {
+            const total = filteredData.length;
+            const construidas = filteredData.filter(obra => obra.estatus === 'Construido').length;
+            const enConstruccion = filteredData.filter(obra => obra.estatus === 'En Construcción').length;
+            const noComenzadas = filteredData.filter(obra => obra.estatus === 'No Comenzada').length;
+
+            document.getElementById('totalObras').textContent = total;
+            document.getElementById('construidas').textContent = construidas;
+            document.getElementById('enConstruccion').textContent = enConstruccion;
+            document.getElementById('noComenzadas').textContent = noComenzadas;
+        }
+
+        // Función para actualizar insights
+        function updateInsights() {
+            const total = filteredData.length;
+            const construidas = filteredData.filter(obra => obra.estatus === 'Construido').length;
+            const enConstruccion = filteredData.filter(obra => obra.estatus === 'En Construcción').length;
+            const noComenzadas = filteredData.filter(obra => obra.estatus === 'No Comenzada').length;
+
+            const construidasPct = total > 0 ? Math.round((construidas / total) * 100) : 0;
+            const enConstruccionPct = total > 0 ? Math.round((enConstruccion / total) * 100) : 0;
+            const noComenzadasPct = total > 0 ? Math.round((noComenzadas / total) * 100) : 0;
+
+            document.getElementById('resumenGeneral').textContent = 
+                `Sistema con ${total} obras de arte totales. ${construidasPct}% de las obras están construidas y ${construidasPct}% finalizadas completamente.`;
+
+            document.getElementById('estadoConstruccion').textContent = 
+                `${construidasPct}% de las obras están construidas (${construidas} de ${total}). ${noComenzadasPct}% permanecen sin comenzar y requieren gestión de permisos.`;
+
+            document.getElementById('areasAtencion').textContent = 
+                `${noComenzadas} obras no han comenzado (${noComenzadasPct}%). Se recomienda priorizar estos objetivos, especialmente los ya habilitados.`;
+        }
+
+        // Funciones de filtrado
+        function filterByStatus(status) {
+            currentFilter = status;
+            
+            // Actualizar botones de filtro
+            document.querySelectorAll('.btn-filter').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            if (status === 'Todos') {
+                filteredData = [...obrasData];
+            } else {
+                filteredData = obrasData.filter(obra => obra.estatus === status);
+            }
+
+            populateTable();
+            updateCards();
+            updateCharts();
+            updateInsights();
+        }
+
+        function filterTable() {
+            const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+            
+            if (currentFilter === 'Todos') {
+                filteredData = obrasData.filter(obra => 
+                    obra.nombre.toLowerCase().includes(searchTerm) ||
+                    obra.subtramo.toLowerCase().includes(searchTerm)
+                );
+            } else {
+                filteredData = obrasData.filter(obra => 
+                    obra.estatus === currentFilter &&
+                    (obra.nombre.toLowerCase().includes(searchTerm) ||
+                     obra.subtramo.toLowerCase().includes(searchTerm))
+                );
+            }
+
+            populateTable();
+            updateCards();
+            updateCharts();
+            updateInsights();
+        }
+
+        // Inicializar la aplicación
+        document.addEventListener('DOMContentLoaded', function() {
+            createCharts();
+            updateCards();
+            updateCharts();
+            updateInsights();
+        });
+    </script>
+</body>
+</html>

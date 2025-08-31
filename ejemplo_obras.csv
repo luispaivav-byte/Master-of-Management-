@@ -1,0 +1,6 @@
+ITEM,NOMBRE,SUBTRAMO,HABILITADO,ESTATUS,AVANCE,OBSERVACIONES
+1,Puente Ejemplo,Tramo A,Sí,Construido,100,Obra completada
+2,Viaducto Ejemplo,Tramo B,Sí,En Construcción,75,En progreso
+3,Túnel Ejemplo,Tramo C,No,No Habilitado,0,Pendiente permisos
+4,Paso Ejemplo,Tramo A,Sí,Finalizado,100,Obra terminada
+5,Drenaje Ejemplo,Tramo D,Sí,No Comenzado,0,Por iniciar
