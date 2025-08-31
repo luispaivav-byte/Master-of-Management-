@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Obras - Versión Simplificada</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .data-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .section-header {
+            background: #f8fafc;
+            padding: 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .table-container {
+            max-height: 600px;
+            overflow: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: #374151;
+            position: sticky;
+            top: 0;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success { background: #10b981; }
+        .toast.error { background: #ef4444; }
+        .toast.warning { background: #f59e0b; }
+        .toast.info { background: #3b82f6; }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-completado { background: #dcfce7; color: #166534; }
+        .status-en-progreso { background: #fef3c7; color: #92400e; }
+        .status-no-comenzado { background: #fee2e2; color: #991b1b; }
+
+        .progress-bar {
+            width: 100px;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #10b981;
+            transition: width 0.3s ease;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #6b7280;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .action-btn {
+            padding: 0.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .edit-btn {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .edit-btn:hover {
+            background: #2563eb;
+            transform: scale(1.05);
+        }
+
+        .delete-btn {
+            background: #ef4444;
+            color: white;
+        }
+
+        .delete-btn:hover {
+            background: #dc2626;
+            transform: scale(1.05);
+        }
+
+        .action-btn .material-icons {
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Sistema de Gestión y Monitoreo de Proyectos Artísticos</h1>
+        <p>Versión Simplificada - Enfoque en Importación Robusta</p>
+    </div>
+
+    <div class="container">
+        <div class="controls">
+            <button class="btn btn-primary" onclick="importFile()">
+                <span class="material-icons">upload_file</span>
+                Importar Excel/CSV
+            </button>
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)">
+            <button class="btn btn-primary" onclick="exportData()" id="exportBtn" disabled>
+                <span class="material-icons">download</span>
+                Exportar Excel
+            </button>
+            <button class="btn btn-primary" onclick="clearData()" id="clearBtn">
+                <span class="material-icons">clear_all</span>
+                Limpiar Datos
+            </button>
+        </div>
+
+        <div class="data-section">
+            <div class="section-header">
+                <span>Listado de Obras (<span id="rowCount">0</span> registros)</span>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Nombre</th>
+                            <th>Subtramo</th>
+                            <th>Habilitado</th>
+                            <th>Estatus</th>
+                            <th>Avance</th>
+                            <th>Observaciones</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr>
+                            <td colspan="8" class="empty-state">
+                                <div>
+                                    <span class="material-icons" style="font-size: 3rem; margin-bottom: 1rem; display: block;">description</span>
+                                    <h3>No hay datos disponibles</h3>
+                                    <p>Importa un archivo Excel o CSV para comenzar</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let appData = [];
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => toast.classList.add('show'), 100);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => document.body.removeChild(toast), 300);
+            }, 3000);
+        }
+
+        function importFile() {
+            document.getElementById('fileInput').click();
+        }
+
+        function normalizeAvance(value) {
+            if (!value && value !== 0) return 0;
+            
+            let num = parseFloat(String(value).replace('%', '').replace(',', '.'));
+            if (isNaN(num)) return 0;
+            
+            // Si está entre 0 y 1, asumir que es decimal (ej: 0.75 = 75%)
+            if (num > 0 && num <= 1) num *= 100;
+            
+            return Math.max(0, Math.min(100, Math.round(num)));
+        }
+
+        function normalizeHabilitado(value) {
+            if (!value) return 'No';
+            const str = String(value).toLowerCase().trim();
+            return ['si', 'sí', 'yes', 'true', '1', 's'].includes(str) ? 'Sí' : 'No';
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            console.log('Procesando archivo:', file.name);
+            showToast('Procesando archivo...', 'info');
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    let rawData = [];
+                    
+                    if (file.name.endsWith('.csv')) {
+                        const csvText = e.target.result;
+                        const lines = csvText.split('\n').filter(line => line.trim());
+                        
+                        if (lines.length < 2) {
+                            showToast('El archivo CSV necesita al menos encabezado y una fila de datos', 'error');
+                            return;
+                        }
+                        
+                        const headers = lines[0].split(',').map(h => h.trim().replace(/^["']|["']$/g, ''));
+                        console.log('Headers CSV detectados:', headers);
+                        
+                        for (let i = 1; i < lines.length; i++) {
+                            if (lines[i].trim()) {
+                                const values = lines[i].split(',').map(v => v.trim().replace(/^["']|["']$/g, ''));
+                                const row = {};
+                                headers.forEach((header, index) => {
+                                    row[header] = values[index] || '';
+                                });
+                                rawData.push(row);
+                            }
+                        }
+                    } else {
+                        // Excel
+                        const workbook = XLSX.read(e.target.result, { type: 'binary' });
+                        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                        rawData = XLSX.utils.sheet_to_json(sheet);
+                        console.log('Filas Excel cargadas:', rawData.length);
+                    }
+
+                    if (rawData.length === 0) {
+                        showToast('No se encontraron datos válidos', 'error');
+                        return;
+                    }
+
+                    console.log('Datos en bruto:', rawData[0]);
+                    const columnNames = Object.keys(rawData[0]);
+                    console.log('Columnas disponibles:', columnNames);
+
+                    // Mapeo ULTRA SIMPLE
+                    function findColumn(searchTerms) {
+                        for (const term of searchTerms) {
+                            const found = columnNames.find(col => {
+                                const colLower = col.toLowerCase();
+                                const termLower = term.toLowerCase();
+                                return colLower.includes(termLower) || termLower.includes(colLower);
+                            });
+                            if (found) return found;
+                        }
+                        return null;
+                    }
+
+                    const columnMap = {
+                        item: findColumn(['item', 'id', 'número', 'numero', 'n°', 'no', 'n']),
+                        nombre: findColumn(['nombre', 'obra', 'descripción', 'descripcion', 'title', 'proyecto']),
+                        subtramo: findColumn(['subtramo', 'sector', 'sub', 'tramo', 'zona']),
+                        habilitado: findColumn(['habilitado', 'habilitada', 'enabled', 'activo', 'habil']),
+                        estatus: findColumn(['estatus', 'estado', 'status', 'situación', 'situacion', 'fase']),
+                        avance: findColumn(['avance', 'progreso', 'porcentaje', '%', 'progress', 'porc']),
+                        observaciones: findColumn(['observaciones', 'observación', 'comentarios', 'notas', 'obs', 'comentario'])
+                    };
+
+                    console.log('Mapeo de columnas:', columnMap);
+
+                    // Verificar columnas esenciales
+                    const essential = ['item', 'nombre', 'subtramo', 'habilitado', 'estatus', 'avance'];
+                    const missing = essential.filter(key => !columnMap[key]);
+                    
+                    if (missing.length > 0) {
+                        showToast(`Columnas esenciales no encontradas: ${missing.join(', ')}\nDisponibles: ${columnNames.join(', ')}`, 'error');
+                        return;
+                    }
+
+                    // Mapear los datos
+                    const mappedData = rawData.map((row, index) => ({
+                        item: row[columnMap.item] || (index + 1),
+                        nombre: String(row[columnMap.nombre] || '').trim(),
+                        subtramo: String(row[columnMap.subtramo] || '').trim(),
+                        habilitado: normalizeHabilitado(row[columnMap.habilitado]),
+                        estatus: String(row[columnMap.estatus] || 'No Comenzado').trim(),
+                        avance: normalizeAvance(row[columnMap.avance]),
+                        observaciones: columnMap.observaciones ? String(row[columnMap.observaciones] || '').trim() : ''
+                    }));
+
+                    console.log('Datos mapeados:', mappedData.length, 'filas');
+                    console.log('Muestra de datos mapeados:', mappedData[0]);
+
+                    // Actualizar datos globales
+                    appData = mappedData;
+                    
+                    // Renderizar tabla
+                    renderTable();
+                    
+                    // Habilitar exportación
+                    document.getElementById('exportBtn').disabled = false;
+                    
+                    showToast(`${mappedData.length} obras importadas correctamente`, 'success');
+                    
+                } catch (error) {
+                    console.error('Error de importación:', error);
+                    showToast(`Error: ${error.message}`, 'error');
+                }
+            };
+
+            reader.onerror = () => showToast('Error al leer archivo', 'error');
+            
+            if (file.name.endsWith('.csv')) {
+                reader.readAsText(file, 'UTF-8');
+            } else {
+                reader.readAsBinaryString(file);
+            }
+            
+            event.target.value = '';
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            const rowCount = document.getElementById('rowCount');
+            
+            tbody.innerHTML = '';
+            rowCount.textContent = appData.length;
+
+            if (appData.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="empty-state">
+                            <div>
+                                <span class="material-icons" style="font-size: 3rem; margin-bottom: 1rem; display: block;">description</span>
+                                <h3>No hay datos disponibles</h3>
+                                <p>Importa un archivo Excel o CSV para comenzar</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            appData.forEach((item, index) => {
+                const row = document.createElement('tr');
+                
+                const statusClass = item.estatus.toLowerCase()
+                    .replace(/\s+/g, '-')
+                    .replace(/ó/g, 'o')
+                    .replace(/ñ/g, 'n');
+
+                const percentage = Math.round(item.avance || 0);
+
+                row.innerHTML = `
+                    <td>${item.item}</td>
+                    <td><strong>${item.nombre}</strong></td>
+                    <td>${item.subtramo}</td>
+                    <td>${item.habilitado}</td>
+                    <td><span class="status-badge status-${statusClass}">${item.estatus}</span></td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${percentage}%"></div>
+                            </div>
+                            <span>${percentage}%</span>
+                        </div>
+                    </td>
+                    <td>${item.observaciones}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="action-btn edit-btn" onclick="editItem(${index})" title="Editar">
+                                <span class="material-icons">edit</span>
+                            </button>
+                            <button class="action-btn delete-btn" onclick="deleteItem(${index})" title="Eliminar">
+                                <span class="material-icons">delete</span>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        function exportData() {
+            if (appData.length === 0) {
+                showToast('No hay datos para exportar', 'error');
+                return;
+            }
+
+            const exportData = appData.map(item => ({
+                Item: item.item,
+                Nombre: item.nombre,
+                Subtramo: item.subtramo,
+                Habilitado: item.habilitado,
+                Estatus: item.estatus,
+                'Avance (%)': item.avance,
+                Observaciones: item.observaciones
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(exportData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Obras');
+
+            const fileName = `obras_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(workbook, fileName);
+
+            showToast('Archivo exportado correctamente', 'success');
+        }
+
+        function clearData() {
+            console.log('clearData() called');
+            if (confirm('¿Estás seguro de que quieres limpiar todos los datos?')) {
+                console.log('User confirmed clear data');
+                appData = [];
+                renderTable();
+                document.getElementById('exportBtn').disabled = true;
+                showToast('Datos limpiados correctamente', 'success');
+                console.log('Data cleared successfully');
+            } else {
+                console.log('User cancelled clear data');
+            }
+        }
+
+        function editItem(index) {
+            const item = appData[index];
+            console.log('Editando item:', item);
+            
+            // Crear un formulario simple de edición
+            const newNombre = prompt('Nombre de la obra:', item.nombre);
+            if (newNombre !== null && newNombre.trim() !== '') {
+                const newSubtramo = prompt('Subtramo:', item.subtramo);
+                if (newSubtramo !== null) {
+                    const newEstatus = prompt('Estatus:', item.estatus);
+                    if (newEstatus !== null) {
+                        const newAvance = prompt('Avance (0-100):', item.avance);
+                        if (newAvance !== null) {
+                            const newObservaciones = prompt('Observaciones:', item.observaciones);
+                            if (newObservaciones !== null) {
+                                // Actualizar el item
+                                appData[index] = {
+                                    ...item,
+                                    nombre: newNombre.trim(),
+                                    subtramo: newSubtramo.trim(),
+                                    estatus: newEstatus.trim(),
+                                    avance: normalizeAvance(newAvance),
+                                    observaciones: newObservaciones.trim()
+                                };
+                                
+                                renderTable();
+                                showToast(`"${newNombre}" actualizado correctamente`, 'success');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function deleteItem(index) {
+            const item = appData[index];
+            console.log('Intentando eliminar item:', item);
+            
+            if (confirm(`¿Está seguro de que desea eliminar "${item.nombre}"?`)) {
+                console.log('User confirmed delete');
+                appData.splice(index, 1);
+                renderTable();
+                
+                // Si no quedan datos, deshabilitar exportación
+                if (appData.length === 0) {
+                    document.getElementById('exportBtn').disabled = true;
+                }
+                
+                showToast(`"${item.nombre}" eliminado correctamente`, 'success');
+                console.log('Item deleted successfully');
+            } else {
+                console.log('User cancelled delete');
+            }
+        }
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Dashboard simplificado iniciado');
+            renderTable();
+            
+            // Asegurar que los event listeners están configurados
+            console.log('Configurando event listeners...');
+            
+            // Verificar que las funciones existen
+            if (typeof importFile === 'function') console.log('importFile() disponible');
+            if (typeof exportData === 'function') console.log('exportData() disponible');
+            if (typeof clearData === 'function') console.log('clearData() disponible');
+            
+            // Configurar listeners adicionales como respaldo
+            const clearBtn = document.getElementById('clearBtn');
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function(e) {
+                    console.log('Clear button clicked via addEventListener');
+                    clearData();
+                });
+                console.log('Clear button listener added');
+            }
+        });
+    </script>
+</body>
+</html>

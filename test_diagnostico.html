@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+</head>
+<body>
+    <h1>Diagnóstico de Importación Dashboard</h1>
+    <div id="results"></div>
+    <button onclick="runTests()">Ejecutar Pruebas</button>
+    <button onclick="testCSVImport()">Probar Importación CSV</button>
+
+    <script>
+        let results = [];
+        
+        function log(message, type = 'info') {
+            console.log(message);
+            results.push(`[${type.toUpperCase()}] ${message}`);
+            updateDisplay();
+        }
+        
+        function updateDisplay() {
+            document.getElementById('results').innerHTML = results.map(r => `<p>${r}</p>`).join('');
+        }
+        
+        function runTests() {
+            results = [];
+            log('=== INICIANDO DIAGNÓSTICO ===');
+            
+            // Test 1: Verificar librerías
+            log(`XLSX: ${typeof XLSX}`);
+            log(`Chart: ${typeof Chart}`);
+            log(`ChartDataLabels: ${typeof ChartDataLabels}`);
+            
+            if (typeof XLSX === 'undefined') {
+                log('ERROR: XLSX no está cargado', 'error');
+                return;
+            }
+            
+            // Test 2: Función de normalización
+            function normalizeColumnName(name) {
+                if (!name && name !== 0) return '';
+                let s = String(name);
+                s = s.replace(/^\uFEFF/, '');
+                s = s.replace(/\r/g, '');
+                s = s.normalize ? s.normalize('NFD').replace(/\p{Diacritic}/gu, '') : s;
+                s = s.replace(/[^\p{L}\p{N} ]+/gu, '');
+                return s.trim().toLowerCase();
+            }
+            
+            // Test 3: Mapeo de columnas
+            const testHeaders = ['ITEM', 'NOMBRE', 'SUBTRAMO', 'HABILITADO', 'ESTATUS', 'AVANCE', 'OBSERVACIONES'];
+            testHeaders.forEach(header => {
+                const normalized = normalizeColumnName(header);
+                log(`"${header}" -> "${normalized}"`);
+            });
+            
+            // Test 4: Función de mapeo
+            function findByKeywords(normalizedCols, keywords) {
+                for (const c of normalizedCols) {
+                    for (const kw of keywords) {
+                        if (c.norm.includes(kw)) return c.raw;
+                    }
+                }
+                return null;
+            }
+            
+            const normalizedCols = testHeaders.map(h => ({ raw: h, norm: normalizeColumnName(h) }));
+            
+            const mapping = {
+                ITEM: findByKeywords(normalizedCols, ['item', 'id', 'n', 'numero', 'no', 'num']),
+                NOMBRE: findByKeywords(normalizedCols, ['nombre', 'obra', 'descripcion', 'titulo', 'proyecto', 'name']),
+                SUBTRAMO: findByKeywords(normalizedCols, ['subtramo', 'sub tramo', 'sub', 'sector', 'tramo', 'zona']),
+                HABILITADO: findByKeywords(normalizedCols, ['habilitado', 'habil', 'activo', 'enabled', 'habilitada']),
+                ESTATUS: findByKeywords(normalizedCols, ['estatus', 'estado', 'status', 'fase', 'situacion', 'estado obra']),
+                AVANCE: findByKeywords(normalizedCols, ['avance', 'progreso', 'porcentaje', 'pct', 'porc']),
+                OBSERVACIONES: findByKeywords(normalizedCols, ['observaciones', 'comentarios', 'notas', 'obs', 'comments', 'observacion'])
+            };
+            
+            log('Mapping result:', 'info');
+            Object.entries(mapping).forEach(([key, value]) => {
+                log(`  ${key}: ${value || 'NULL'}`);
+            });
+            
+            log('=== DIAGNÓSTICO COMPLETADO ===');
+        }
+        
+        async function testCSVImport() {
+            try {
+                log('=== PROBANDO IMPORTACIÓN CSV ===');
+                
+                const response = await fetch('test_simple.csv');
+                if (!response.ok) {
+                    log(`Error al cargar CSV: ${response.status}`, 'error');
+                    return;
+                }
+                
+                const csvText = await response.text();
+                log(`CSV cargado, ${csvText.length} caracteres`);
+                
+                const lines = csvText.split('\n').filter(line => line.trim());
+                log(`${lines.length} líneas detectadas`);
+                
+                if (lines.length > 0) {
+                    const headers = lines[0].split(',').map(h => h.trim().replace(/^["']|["']$/g, ''));
+                    log(`Headers: ${headers.join(', ')}`);
+                    
+                    // Simular el mapeo
+                    function normalizeColumnName(name) {
+                        if (!name && name !== 0) return '';
+                        let s = String(name);
+                        s = s.replace(/^\uFEFF/, '');
+                        s = s.replace(/\r/g, '');
+                        s = s.normalize ? s.normalize('NFD').replace(/\p{Diacritic}/gu, '') : s;
+                        s = s.replace(/[^\p{L}\p{N} ]+/gu, '');
+                        return s.trim().toLowerCase();
+                    }
+                    
+                    const normalizedCols = headers.map(h => ({ raw: h, norm: normalizeColumnName(h) }));
+                    log('Columnas normalizadas:');
+                    normalizedCols.forEach(c => log(`  "${c.raw}" -> "${c.norm}"`));
+                    
+                    function findByKeywords(keywords) {
+                        for (const c of normalizedCols) {
+                            for (const kw of keywords) {
+                                if (c.norm.includes(kw)) return c.raw;
+                            }
+                        }
+                        return null;
+                    }
+                    
+                    const mapping = {
+                        ITEM: findByKeywords(['item', 'id', 'n', 'numero', 'no', 'num']),
+                        NOMBRE: findByKeywords(['nombre', 'obra', 'descripcion', 'titulo', 'proyecto', 'name']),
+                        SUBTRAMO: findByKeywords(['subtramo', 'sub tramo', 'sub', 'sector', 'tramo', 'zona']),
+                        HABILITADO: findByKeywords(['habilitado', 'habil', 'activo', 'enabled', 'habilitada']),
+                        ESTATUS: findByKeywords(['estatus', 'estado', 'status', 'fase', 'situacion', 'estado obra']),
+                        AVANCE: findByKeywords(['avance', 'progreso', 'porcentaje', 'pct', 'porc']),
+                        OBSERVACIONES: findByKeywords(['observaciones', 'comentarios', 'notas', 'obs', 'comments', 'observacion'])
+                    };
+                    
+                    log('Mapping final:');
+                    Object.entries(mapping).forEach(([key, value]) => {
+                        log(`  ${key}: ${value || 'NULL'}`, value ? 'info' : 'error');
+                    });
+                    
+                    const requiredMappings = ['ITEM', 'NOMBRE', 'SUBTRAMO', 'HABILITADO', 'ESTATUS', 'AVANCE'];
+                    const missingRequired = requiredMappings.filter(col => !mapping[col]);
+                    
+                    if (missingRequired.length > 0) {
+                        log(`COLUMNAS REQUERIDAS FALTANTES: ${missingRequired.join(', ')}`, 'error');
+                    } else {
+                        log('TODAS LAS COLUMNAS REQUERIDAS DETECTADAS', 'info');
+                        
+                        // Procesar datos
+                        const jsonData = [];
+                        for (let i = 1; i < lines.length; i++) {
+                            if (lines[i].trim()) {
+                                const values = lines[i].split(',').map(v => v.trim().replace(/^["']|["']$/g, ''));
+                                const row = {};
+                                headers.forEach((header, index) => {
+                                    row[header] = values[index] || '';
+                                });
+                                jsonData.push(row);
+                            }
+                        }
+                        
+                        log(`${jsonData.length} filas de datos procesadas`);
+                        if (jsonData.length > 0) {
+                            log('Primera fila:', 'info');
+                            Object.entries(jsonData[0]).forEach(([key, value]) => {
+                                log(`  ${key}: "${value}"`);
+                            });
+                        }
+                    }
+                }
+                
+                log('=== IMPORTACIÓN CSV COMPLETADA ===');
+                
+            } catch (error) {
+                log(`Error durante importación: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+        
+        // Auto-ejecutar al cargar
+        window.onload = function() {
+            runTests();
+        };
+    </script>
+</body>
+</html>

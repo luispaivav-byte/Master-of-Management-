@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Completo - Obras de Arte</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    
+    <!-- Material Design Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --secondary-color: #7c3aed;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --error-color: #ef4444;
+            --info-color: #3b82f6;
+            --background-color: #f8fafc;
+            --card-background: #ffffff;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --border-color: #e5e7eb;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            border-radius: 12px;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        /* Controls */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+        }
+
+        .stat-icon.total { background: var(--info-color); }
+        .stat-icon.completed { background: var(--success-color); }
+        .stat-icon.progress { background: var(--warning-color); }
+        .stat-icon.pending { background: var(--error-color); }
+
+        .stat-info h3 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-info p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Charts Section */
+        .charts-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            text-align: center;
+            color: var(--text-primary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Data Table */
+        .data-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .section-header {
+            background: #f8fafc;
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .table-container {
+            max-height: 600px;
+            overflow: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: var(--text-primary);
+            position: sticky;
+            top: 0;
+        }
+
+        /* Status badges */
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-completado { background: #dcfce7; color: #166534; }
+        .status-en-progreso { background: #fef3c7; color: #92400e; }
+        .status-no-comenzado { background: #fee2e2; color: #991b1b; }
+
+        /* Progress bars */
+        .progress-bar {
+            width: 100px;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--success-color);
+            transition: width 0.3s ease;
+        }
+
+        /* Action buttons */
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .action-btn {
+            padding: 0.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .edit-btn {
+            background: var(--info-color);
+            color: white;
+        }
+
+        .edit-btn:hover {
+            background: #2563eb;
+            transform: scale(1.05);
+        }
+
+        .delete-btn {
+            background: var(--error-color);
+            color: white;
+        }
+
+        .delete-btn:hover {
+            background: #dc2626;
+            transform: scale(1.05);
+        }
+
+        .action-btn .material-icons {
+            font-size: 16px;
+        }
+
+        /* Toast notifications */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success { background: var(--success-color); }
+        .toast.error { background: var(--error-color); }
+        .toast.warning { background: var(--warning-color); }
+        .toast.info { background: var(--info-color); }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+            
+            .controls {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Sistema de Gestión y Monitoreo de Proyectos Artísticos</h1>
+            <p>Dashboard Completo con Análisis Visual</p>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <button class="btn btn-primary" onclick="importFile()">
+                <span class="material-icons">upload_file</span>
+                Importar Excel/CSV
+            </button>
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)">
+            <button class="btn btn-primary" onclick="exportData()" id="exportBtn" disabled>
+                <span class="material-icons">download</span>
+                Exportar Excel
+            </button>
+            <button class="btn btn-primary" onclick="clearData()" id="clearBtn">
+                <span class="material-icons">clear_all</span>
+                Limpiar Datos
+            </button>
+            <button class="btn btn-primary" onclick="generateReport()" id="reportBtn" disabled>
+                <span class="material-icons">assessment</span>
+                Generar Reporte
+            </button>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon total">
+                    <span class="material-icons">folder</span>
+                </div>
+                <div class="stat-info">
+                    <h3 id="totalProjects">0</h3>
+                    <p>Total de Proyectos</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon completed">
+                    <span class="material-icons">check_circle</span>
+                </div>
+                <div class="stat-info">
+                    <h3 id="completedProjects">0</h3>
+                    <p>Completados</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon progress">
+                    <span class="material-icons">hourglass_empty</span>
+                </div>
+                <div class="stat-info">
+                    <h3 id="progressProjects">0</h3>
+                    <p>En Progreso</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon pending">
+                    <span class="material-icons">schedule</span>
+                </div>
+                <div class="stat-info">
+                    <h3 id="pendingProjects">0</h3>
+                    <p>No Comenzados</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-section">
+            <div class="chart-card">
+                <h3 class="chart-title">Distribución por Estado</h3>
+                <div class="chart-container">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3 class="chart-title">Progreso de Avance</h3>
+                <div class="chart-container">
+                    <canvas id="progressChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="data-section">
+            <div class="section-header">
+                <span>Listado de Obras (<span id="rowCount">0</span> registros)</span>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Nombre</th>
+                            <th>Subtramo</th>
+                            <th>Habilitado</th>
+                            <th>Estatus</th>
+                            <th>Avance</th>
+                            <th>Observaciones</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr>
+                            <td colspan="8" class="empty-state">
+                                <div>
+                                    <span class="material-icons" style="font-size: 3rem; margin-bottom: 1rem; display: block;">description</span>
+                                    <h3>No hay datos disponibles</h3>
+                                    <p>Importa un archivo Excel o CSV para comenzar</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let appData = [];
+        let statusChart = null;
+        let progressChart = null;
+
+        // Toast notifications
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => toast.classList.add('show'), 100);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => document.body.removeChild(toast), 300);
+            }, 3000);
+        }
+
+        // File import
+        function importFile() {
+            document.getElementById('fileInput').click();
+        }
+
+        // Data normalization functions
+        function normalizeAvance(value) {
+            if (!value && value !== 0) return 0;
+            
+            let num = parseFloat(String(value).replace('%', '').replace(',', '.'));
+            if (isNaN(num)) return 0;
+            
+            // Si está entre 0 y 1, asumir que es decimal (ej: 0.75 = 75%)
+            if (num > 0 && num <= 1) num *= 100;
+            
+            return Math.max(0, Math.min(100, Math.round(num)));
+        }
+
+        function normalizeHabilitado(value) {
+            if (!value) return 'No';
+            const str = String(value).toLowerCase().trim();
+            return (str === 'si' || str === 'sí' || str === 'yes' || str === 'true' || str === '1') ? 'Sí' : 'No';
+        }
+
+        function normalizeEstatus(value) {
+            if (!value) return 'No Comenzado';
+            const str = String(value).toLowerCase().trim();
+            
+            if (str.includes('complet') || str === 'terminado' || str === 'finalizado') {
+                return 'Completado';
+            } else if (str.includes('progres') || str === 'en curso' || str === 'trabajando') {
+                return 'En Progreso';
+            } else {
+                return 'No Comenzado';
+            }
+        }
+
+        // Column mapping with fuzzy matching
+        function findColumnIndex(headers, possibleNames) {
+            const normalizedHeaders = headers.map(h => 
+                String(h || '').toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^\w\s]/g, '')
+                    .trim()
+            );
+            
+            for (const name of possibleNames) {
+                const normalizedName = name.toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^\w\s]/g, '')
+                    .trim();
+                
+                // Exact match
+                let index = normalizedHeaders.indexOf(normalizedName);
+                if (index !== -1) return index;
+                
+                // Partial match
+                index = normalizedHeaders.findIndex(h => 
+                    h.includes(normalizedName) || normalizedName.includes(h)
+                );
+                if (index !== -1) return index;
+            }
+            return -1;
+        }
+
+        // File upload handler
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            showToast('Procesando archivo...', 'info');
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    let data;
+                    
+                    if (file.name.toLowerCase().endsWith('.csv')) {
+                        // Handle CSV
+                        const text = e.target.result;
+                        const lines = text.split('\n');
+                        data = lines.map(line => line.split(',').map(cell => cell.trim().replace(/^"|"$/g, '')));
+                    } else {
+                        // Handle Excel
+                        const workbook = XLSX.read(e.target.result, { type: 'binary' });
+                        const sheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[sheetName];
+                        data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    }
+
+                    if (data.length < 2) {
+                        throw new Error('El archivo no contiene suficientes datos');
+                    }
+
+                    // Process headers and data
+                    const headers = data[0];
+                    const rows = data.slice(1).filter(row => row.some(cell => cell && String(cell).trim()));
+
+                    // Column mapping
+                    const columnMap = {
+                        item: findColumnIndex(headers, ['item', 'id', 'numero']),
+                        nombre: findColumnIndex(headers, ['nombre', 'name', 'titulo', 'title']),
+                        subtramo: findColumnIndex(headers, ['subtramo', 'subarea', 'categoria']),
+                        habilitado: findColumnIndex(headers, ['habilitado', 'enabled', 'activo', 'active']),
+                        estatus: findColumnIndex(headers, ['estatus', 'status', 'estado', 'state']),
+                        avance: findColumnIndex(headers, ['avance', 'progress', 'progreso', 'porcentaje']),
+                        observaciones: findColumnIndex(headers, ['observaciones', 'observations', 'comentarios', 'comments', 'notas'])
+                    };
+
+                    // Validate required columns
+                    if (columnMap.nombre === -1) {
+                        throw new Error('No se encontró la columna "Nombre"');
+                    }
+
+                    // Process data
+                    appData = rows.map((row, index) => ({
+                        item: columnMap.item !== -1 ? (row[columnMap.item] || index + 1) : index + 1,
+                        nombre: row[columnMap.nombre] || `Proyecto ${index + 1}`,
+                        subtramo: columnMap.subtramo !== -1 ? (row[columnMap.subtramo] || 'N/A') : 'N/A',
+                        habilitado: columnMap.habilitado !== -1 ? normalizeHabilitado(row[columnMap.habilitado]) : 'Sí',
+                        estatus: columnMap.estatus !== -1 ? normalizeEstatus(row[columnMap.estatus]) : 'No Comenzado',
+                        avance: columnMap.avance !== -1 ? normalizeAvance(row[columnMap.avance]) : 0,
+                        observaciones: columnMap.observaciones !== -1 ? (row[columnMap.observaciones] || '') : ''
+                    }));
+
+                    updateDisplay();
+                    updateStats();
+                    updateCharts();
+                    
+                    showToast(`Datos importados exitosamente: ${appData.length} registros`, 'success');
+                    document.getElementById('exportBtn').disabled = false;
+                    document.getElementById('reportBtn').disabled = false;
+
+                } catch (error) {
+                    console.error('Error al procesar archivo:', error);
+                    showToast(`Error: ${error.message}`, 'error');
+                }
+            };
+
+            if (file.name.toLowerCase().endsWith('.csv')) {
+                reader.readAsText(file);
+            } else {
+                reader.readAsBinaryString(file);
+            }
+        }
+
+        // Update statistics
+        function updateStats() {
+            const total = appData.length;
+            const completed = appData.filter(item => item.estatus === 'Completado').length;
+            const progress = appData.filter(item => item.estatus === 'En Progreso').length;
+            const pending = appData.filter(item => item.estatus === 'No Comenzado').length;
+
+            document.getElementById('totalProjects').textContent = total;
+            document.getElementById('completedProjects').textContent = completed;
+            document.getElementById('progressProjects').textContent = progress;
+            document.getElementById('pendingProjects').textContent = pending;
+        }
+
+        // Update charts
+        function updateCharts() {
+            updateStatusChart();
+            updateProgressChart();
+        }
+
+        function updateStatusChart() {
+            const ctx = document.getElementById('statusChart').getContext('2d');
+            
+            if (statusChart) {
+                statusChart.destroy();
+            }
+
+            const statusCounts = {
+                'Completado': appData.filter(item => item.estatus === 'Completado').length,
+                'En Progreso': appData.filter(item => item.estatus === 'En Progreso').length,
+                'No Comenzado': appData.filter(item => item.estatus === 'No Comenzado').length
+            };
+
+            statusChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(statusCounts),
+                    datasets: [{
+                        data: Object.values(statusCounts),
+                        backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateProgressChart() {
+            const ctx = document.getElementById('progressChart').getContext('2d');
+            
+            if (progressChart) {
+                progressChart.destroy();
+            }
+
+            const progressRanges = {
+                '0-25%': appData.filter(item => item.avance >= 0 && item.avance <= 25).length,
+                '26-50%': appData.filter(item => item.avance > 25 && item.avance <= 50).length,
+                '51-75%': appData.filter(item => item.avance > 50 && item.avance <= 75).length,
+                '76-100%': appData.filter(item => item.avance > 75 && item.avance <= 100).length
+            };
+
+            progressChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(progressRanges),
+                    datasets: [{
+                        label: 'Proyectos',
+                        data: Object.values(progressRanges),
+                        backgroundColor: ['#ef4444', '#f59e0b', '#3b82f6', '#10b981'],
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update table display
+        function updateDisplay() {
+            const tbody = document.getElementById('tableBody');
+            document.getElementById('rowCount').textContent = appData.length;
+
+            if (appData.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="empty-state">
+                            <div>
+                                <span class="material-icons" style="font-size: 3rem; margin-bottom: 1rem; display: block;">description</span>
+                                <h3>No hay datos disponibles</h3>
+                                <p>Importa un archivo Excel o CSV para comenzar</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = appData.map((item, index) => `
+                <tr>
+                    <td>${item.item}</td>
+                    <td>${item.nombre}</td>
+                    <td>${item.subtramo}</td>
+                    <td>${item.habilitado}</td>
+                    <td>
+                        <span class="status-badge status-${item.estatus.toLowerCase().replace(' ', '-')}">
+                            ${item.estatus}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${item.avance}%"></div>
+                        </div>
+                        <small>${item.avance}%</small>
+                    </td>
+                    <td>${item.observaciones}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="action-btn edit-btn" onclick="editItem(${index})" title="Editar">
+                                <span class="material-icons">edit</span>
+                            </button>
+                            <button class="action-btn delete-btn" onclick="deleteItem(${index})" title="Eliminar">
+                                <span class="material-icons">delete</span>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Edit item
+        function editItem(index) {
+            const item = appData[index];
+            
+            const newNombre = prompt('Nombre:', item.nombre);
+            if (newNombre === null) return;
+            
+            const newSubtramo = prompt('Subtramo:', item.subtramo);
+            if (newSubtramo === null) return;
+            
+            const newAvance = prompt('Avance (%):', item.avance);
+            if (newAvance === null) return;
+            
+            const newObservaciones = prompt('Observaciones:', item.observaciones);
+            if (newObservaciones === null) return;
+
+            appData[index] = {
+                ...item,
+                nombre: newNombre || item.nombre,
+                subtramo: newSubtramo || item.subtramo,
+                avance: normalizeAvance(newAvance),
+                observaciones: newObservaciones || item.observaciones
+            };
+
+            updateDisplay();
+            updateStats();
+            updateCharts();
+            showToast('Elemento actualizado exitosamente', 'success');
+        }
+
+        // Delete item
+        function deleteItem(index) {
+            if (confirm('¿Estás seguro de que deseas eliminar este elemento?')) {
+                appData.splice(index, 1);
+                updateDisplay();
+                updateStats();
+                updateCharts();
+                showToast('Elemento eliminado exitosamente', 'success');
+                
+                if (appData.length === 0) {
+                    document.getElementById('exportBtn').disabled = true;
+                    document.getElementById('reportBtn').disabled = true;
+                }
+            }
+        }
+
+        // Export data
+        function exportData() {
+            if (appData.length === 0) {
+                showToast('No hay datos para exportar', 'warning');
+                return;
+            }
+
+            try {
+                const ws = XLSX.utils.json_to_sheet(appData.map(item => ({
+                    'Item': item.item,
+                    'Nombre': item.nombre,
+                    'Subtramo': item.subtramo,
+                    'Habilitado': item.habilitado,
+                    'Estatus': item.estatus,
+                    'Avance': `${item.avance}%`,
+                    'Observaciones': item.observaciones
+                })));
+
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Obras');
+                
+                const fileName = `obras-export-${new Date().toISOString().split('T')[0]}.xlsx`;
+                XLSX.writeFile(wb, fileName);
+                
+                showToast('Datos exportados exitosamente', 'success');
+            } catch (error) {
+                showToast('Error al exportar datos', 'error');
+            }
+        }
+
+        // Clear data
+        function clearData() {
+            if (confirm('¿Estás seguro de que deseas limpiar todos los datos?')) {
+                appData = [];
+                updateDisplay();
+                updateStats();
+                updateCharts();
+                document.getElementById('exportBtn').disabled = true;
+                document.getElementById('reportBtn').disabled = true;
+                showToast('Datos limpiados exitosamente', 'info');
+            }
+        }
+
+        // Generate report
+        function generateReport() {
+            if (appData.length === 0) {
+                showToast('No hay datos para generar reporte', 'warning');
+                return;
+            }
+
+            const total = appData.length;
+            const completed = appData.filter(item => item.estatus === 'Completado').length;
+            const progress = appData.filter(item => item.estatus === 'En Progreso').length;
+            const pending = appData.filter(item => item.estatus === 'No Comenzado').length;
+            const avgProgress = Math.round(appData.reduce((sum, item) => sum + item.avance, 0) / total);
+
+            const report = `
+REPORTE DE PROYECTOS ARTÍSTICOS
+===============================
+
+📊 ESTADÍSTICAS GENERALES:
+- Total de proyectos: ${total}
+- Completados: ${completed} (${Math.round(completed/total*100)}%)
+- En progreso: ${progress} (${Math.round(progress/total*100)}%)
+- No comenzados: ${pending} (${Math.round(pending/total*100)}%)
+- Progreso promedio: ${avgProgress}%
+
+📈 ANÁLISIS POR SUBTRAMO:
+${Object.entries(
+    appData.reduce((acc, item) => {
+        acc[item.subtramo] = (acc[item.subtramo] || 0) + 1;
+        return acc;
+    }, {})
+).map(([subtramo, count]) => `- ${subtramo}: ${count} proyectos`).join('\n')}
+
+Generado el: ${new Date().toLocaleString()}
+            `.trim();
+
+            const blob = new Blob([report], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `reporte-obras-${new Date().toISOString().split('T')[0]}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            showToast('Reporte generado exitosamente', 'success');
+        }
+
+        // Initialize charts on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCharts();
+        });
+    </script>
+</body>
+</html>

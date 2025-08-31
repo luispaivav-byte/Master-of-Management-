@@ -1,0 +1,8 @@
+Item,Obra,Sub tramo,Habilitada,Estado,% Avance,Observaciones
+1,Escultura Plaza Central,Centro Histórico,Sí,Construido,100%,Obra completada según cronograma
+2,Mural Arte Urbano,Avenida Principal,Si,En Construcción,75%,En progreso normal
+3,Monumento Fundadores,Plaza Mayor,true,No Comenzado,0,Pendiente de habilitación municipal
+4,Fuente Ornamental,Parque Norte,1,Construida,1.0,Inaugurada el mes pasado (formato decimal Excel)
+5,Instalación Moderna,Sector Comercial,Sí,En construcción,0.53,Avance según cronograma (decimal 0.53)
+6,Arte Callejero,Barrio Sur,false,No Habilitado,0%,Sin permisos necesarios
+7,Escultura Parque,Zona Verde,No,Construido,0,5%,"Formato con coma decimal europeo"

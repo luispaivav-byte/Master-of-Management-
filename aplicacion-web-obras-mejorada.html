@@ -1,0 +1,2339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Obras de Arte (Mejorado)</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    
+    <!-- Material Design Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #1976d2;
+            --secondary-color: #424242;
+            --success-color: #4caf50;
+            --warning-color: #ff9800;
+            --error-color: #f44336;
+            --info-color: #2196f3;
+            --background-color: #f5f5f5;
+            --card-background: #ffffff;
+            --text-primary: #212121;
+            --text-secondary: #757575;
+            --border-color: #e0e0e0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Card containers unified */
+        .main-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            text-align: center;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), #1565c0);
+            color: white;
+            padding: 30px 20px;
+            margin-bottom: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(25, 118, 210, 0.3);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        /* Controls with updated 6 columns */
+        .controls {
+            background: var(--card-background);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 20px;
+            align-items: end;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .control-group input,
+        .control-group select {
+            padding: 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            width: 100%;
+            height: 46px;
+            box-sizing: border-box;
+        }
+
+        .control-group input:focus,
+        .control-group select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+            width: 100%;
+            height: 46px;
+            box-sizing: border-box;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .btn-import {
+            background-color: #16a34a;
+            color: white;
+        }
+
+        .btn-import:hover {
+            background-color: #15803d;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+        }
+
+        .btn-export {
+            background-color: #2563eb;
+            color: white;
+        }
+
+        .btn-export:hover {
+            background-color: #1d4ed8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-date {
+            background-color: #6b7280;
+            color: white;
+        }
+
+        .btn-date:hover {
+            background-color: #4b5563;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(107, 114, 128, 0.3);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #1565c0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(25, 118, 210, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: var(--card-background);
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--background-color);
+            border-color: var(--primary-color);
+        }
+
+        /* Hidden date input */
+        #dateInput {
+            position: absolute;
+            left: -9999px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* KPI Cards unified with card style */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-left: 5px solid;
+            transition: all 0.3s ease;
+            position: relative;
+            text-align: center;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+
+        .kpi-card.total { border-left-color: var(--primary-color); }
+        .kpi-card.construido { border-left-color: var(--success-color); }
+        .kpi-card.construccion { border-left-color: var(--warning-color); }
+        .kpi-card.no-comenzado { border-left-color: var(--error-color); }
+        .kpi-card.no-habilitado { border-left-color: var(--secondary-color); }
+        .kpi-card.promedio { border-left-color: var(--info-color); }
+
+        .kpi-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .kpi-title {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .kpi-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: white;
+        }
+
+        .kpi-icon.total { background-color: var(--primary-color); }
+        .kpi-icon.construido { background-color: var(--success-color); }
+        .kpi-icon.construccion { background-color: var(--warning-color); }
+        .kpi-icon.no-comenzado { background-color: var(--error-color); }
+        .kpi-icon.no-habilitado { background-color: var(--secondary-color); }
+        .kpi-icon.promedio { background-color: var(--info-color); }
+
+        .kpi-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+            animation: counterUp 1s ease-out;
+        }
+
+        @keyframes counterUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .kpi-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Charts */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: var(--card-background);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            font-weight: 500;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+            text-align: center;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Table Container unified style (now inside main-card) */
+        .table-container {
+            position: relative;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .table-title {
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        #table-count {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Canvas background */
+        .table-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100px;
+            z-index: 1;
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .table-wrapper {
+            position: relative;
+            z-index: 2;
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card-background);
+            font-size: 0.9rem;
+            table-layout: fixed;
+        }
+
+        th, td {
+            padding: 16px 12px;
+            text-align: center;
+            vertical-align: middle;
+            border-bottom: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Specific column widths for better content fitting */
+        th:nth-child(1), td:nth-child(1) { width: 80px; }   /* Item */
+        th:nth-child(2), td:nth-child(2) { width: 250px; white-space: normal; } /* Nombre */
+        th:nth-child(3), td:nth-child(3) { width: 180px; } /* Subtramo */
+        th:nth-child(4), td:nth-child(4) { width: 120px; } /* Habilitado */
+        th:nth-child(5), td:nth-child(5) { width: 180px; } /* Estatus */
+        th:nth-child(6), td:nth-child(6) { width: 200px; } /* Avance */
+        th:nth-child(7), td:nth-child(7) { width: 300px; white-space: normal; } /* Observaciones */
+        th:nth-child(8), td:nth-child(8) { width: 140px; } /* Acciones */
+
+        th {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            font-weight: 600;
+            color: var(--text-primary);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            user-select: none;
+        }
+
+        /* Column Resizer */
+        .col-resizer {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 6px;
+            height: 100%;
+            cursor: col-resize;
+            background: transparent;
+            z-index: 11;
+        }
+
+        .col-resizer:hover {
+            background: var(--primary-color);
+            opacity: 0.5;
+        }
+
+        .col-resizer.resizing {
+            background: var(--primary-color);
+            opacity: 0.8;
+        }
+
+        tbody tr {
+            transition: background-color 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background-color: rgba(25, 118, 210, 0.05);
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: rgba(0,0,0,0.02);
+        }
+
+        tbody tr:nth-child(even):hover {
+            background-color: rgba(25, 118, 210, 0.08);
+        }
+
+        /* Progress bar styles */
+        .progress-bar {
+            background-color: #e0e0e0;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            flex: 1;
+            max-width: 100px;
+            min-width: 60px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success-color), #66bb6a);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            min-width: 0;
+        }
+
+        /* Status badges with high contrast */
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-construido {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .status-en-construccion {
+            background-color: var(--warning-color);
+            color: white;
+        }
+
+        .status-no-comenzado {
+            background-color: var(--error-color);
+            color: white;
+        }
+
+        .status-no-habilitado {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        /* Action buttons with iOS style */
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .action-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        }
+
+        .action-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .edit-btn {
+            background: linear-gradient(135deg, #4caf50, #45a049);
+            color: white;
+        }
+
+        .delete-btn {
+            background: linear-gradient(135deg, #f44336, #e53935);
+            color: white;
+        }
+
+        /* Responsive design for 6 columns */
+        @media (max-width: 1600px) {
+            .controls {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 15px;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .controls {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 15px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+                gap: 15px;
+                padding: 20px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .chart-wrapper {
+                height: 250px;
+            }
+
+            th, td {
+                padding: 12px 8px;
+                font-size: 0.8rem;
+            }
+
+            /* Mobile column adjustments */
+            th:nth-child(1), td:nth-child(1) { width: 50px; }   /* Item */
+            th:nth-child(2), td:nth-child(2) { width: 150px; }  /* Nombre */
+            th:nth-child(3), td:nth-child(3) { width: 120px; }  /* Subtramo */
+            th:nth-child(4), td:nth-child(4) { width: 80px; }   /* Habilitado */
+            th:nth-child(5), td:nth-child(5) { width: 120px; }  /* Estatus */
+            th:nth-child(6), td:nth-child(6) { width: 150px; }  /* Avance */
+            th:nth-child(7), td:nth-child(7) { width: 200px; }  /* Observaciones */
+            th:nth-child(8), td:nth-child(8) { width: 100px; }  /* Acciones */
+
+            .col-resizer {
+                display: none; /* Hide resizers on mobile */
+            }
+        }
+
+        /* Toast notifications */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--card-background);
+            color: var(--text-primary);
+            padding: 16px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--error-color);
+        }
+
+        .toast.info {
+            border-left: 4px solid var(--info-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
+                <div>
+                    <h1>Dashboard - Estatus Obras de Arte</h1>
+                    <p>Sistema de Gestión y Monitoreo de Proyectos Artísticos</p>
+                </div>
+            </div>
+            <p id="fechaStatus" style="font-size: 0.95rem; opacity: 0.8; margin-top: 5px;">
+                Fecha de estatus: <span id="fechaSeleccionada">No seleccionada</span>
+            </p>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <div class="control-group">
+                <label for="searchInput">Buscar</label>
+                <input type="text" id="searchInput" placeholder="Buscar por nombre, subtramo u observaciones..." onkeyup="filterData()">
+            </div>
+            
+            <div class="control-group">
+                <label for="statusFilter">Filtrar por Estatus</label>
+                <select id="statusFilter" onchange="filterData()">
+                    <option value="todos">Todos los estatus</option>
+                    <option value="Construido">Construido</option>
+                    <option value="En Construcción">En Construcción</option>
+                    <option value="No Habilitado">No Habilitado</option>
+                    <option value="No Comenzado">No Comenzado</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>&nbsp;</label>
+                <button class="btn btn-import" onclick="importExcel()" aria-label="Importar archivo Excel">
+                    <span class="material-icons">upload_file</span>
+                    Importar Excel
+                </button>
+            </div>
+
+            <div class="control-group">
+                <label>&nbsp;</label>
+                <button class="btn btn-export" onclick="exportToExcel()" aria-label="Exportar datos a Excel" disabled>
+                    <span class="material-icons">download</span>
+                    Exportar Excel
+                </button>
+            </div>
+
+            <div class="control-group">
+                <label>&nbsp;</label>
+                <button class="btn" onclick="testSubtramoWithData()" style="background-color: #9c27b0; color: white;" aria-label="Probar gráfico">
+                    <span class="material-icons">bar_chart</span>
+                    Probar Gráfico
+                </button>
+            </div>
+
+            <div class="control-group">
+                <label>&nbsp;</label>
+                <button class="btn btn-date" onclick="openDatePicker()" aria-label="Seleccionar fecha de control">
+                    <span class="material-icons">event</span>
+                    Fecha de Control
+                </button>
+            </div>
+
+            <div class="control-group">
+                <label>&nbsp;</label>
+                <button class="btn btn-secondary" onclick="clearTable()" aria-label="Vaciar tabla">
+                    <span class="material-icons">clear_all</span>
+                    Vaciar Tabla
+                </button>
+            </div>
+        </div>
+
+        <!-- Hidden date input -->
+        <input type="date" id="dateInput" onchange="updateStatusDate()" style="position: absolute; left: -9999px; opacity: 0; pointer-events: none;">
+
+        <!-- KPI Cards in unified card -->
+        <div class="main-card">
+            <div class="card-title">Indicadores de Control</div>
+            <div class="kpi-grid">
+            <div class="kpi-card total">
+                <div class="kpi-header">
+                    <div class="kpi-title">Total de Obras</div>
+                    <div class="kpi-icon total">
+                        <span class="material-icons">architecture</span>
+                    </div>
+                </div>
+                <div class="kpi-value" id="totalObras">0</div>
+                <div class="kpi-subtitle">Proyectos registrados</div>
+            </div>
+
+            <div class="kpi-card construido">
+                <div class="kpi-header">
+                    <div class="kpi-title">Construidas</div>
+                    <div class="kpi-icon construido">
+                        <span class="material-icons">check_circle</span>
+                    </div>
+                </div>
+                <div class="kpi-value" id="obrasConstruidas">0</div>
+                <div class="kpi-subtitle">Obras completadas</div>
+            </div>
+
+            <div class="kpi-card construccion">
+                <div class="kpi-header">
+                    <div class="kpi-title">En Construcción</div>
+                    <div class="kpi-icon construccion">
+                        <span class="material-icons">construction</span>
+                    </div>
+                </div>
+                <div class="kpi-value" id="obrasEnConstruccion">0</div>
+                <div class="kpi-subtitle">En desarrollo</div>
+            </div>
+
+            <div class="kpi-card no-comenzado">
+                <div class="kpi-header">
+                    <div class="kpi-title">No Comenzadas</div>
+                    <div class="kpi-icon no-comenzado">
+                        <span class="material-icons">pause_circle</span>
+                    </div>
+                </div>
+                <div class="kpi-value" id="obrasNoComenzadas">0</div>
+                <div class="kpi-subtitle">Pendientes</div>
+            </div>
+
+            <div class="kpi-card no-habilitado">
+                <div class="kpi-header">
+                    <div class="kpi-title">No Habilitado</div>
+                    <div class="kpi-icon no-habilitado">
+                        <span class="material-icons">block</span>
+                    </div>
+                </div>
+                <div class="kpi-value" id="obrasNoHabilitadas">0</div>
+                <div class="kpi-subtitle">Sin habilitar</div>
+            </div>
+        </div>
+        </div>
+
+        <!-- Charts in unified card -->
+        <div class="main-card">
+            <div class="card-title">Gráficas de Control</div>
+            <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">Distribución por Estatus</div>
+                <div class="chart-wrapper">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">Obras por Subtramo</div>
+                <div class="chart-wrapper">
+                    <canvas id="subtramoChart"></canvas>
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <!-- Table in unified card -->
+        <div class="main-card">
+            <div class="card-title">Listado de Obras</div>
+            <div class="table-container">
+            <canvas class="table-canvas" id="tableCanvas"></canvas>
+            <div class="table-header">
+                <div class="table-title">Listado de Obras</div>
+                <div id="table-count">0 obras</div>
+            </div>
+            <div class="table-wrapper">
+                <table id="mainTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px; min-width: 60px;">
+                                Item
+                                <div class="col-resizer"></div>
+                            </th>
+                            <th style="width: 250px; min-width: 200px;">
+                                Nombre
+                                <div class="col-resizer"></div>
+                            </th>
+                            <th style="width: 180px; min-width: 150px;">
+                                Subtramo
+                                <div class="col-resizer"></div>
+                            </th>
+                            <th style="width: 120px; min-width: 100px;">
+                                Habilitado
+                                <div class="col-resizer"></div>
+                            </th>
+                            <th style="width: 180px; min-width: 150px;">
+                                Estatus
+                                <div class="col-resizer"></div>
+                            </th>
+                            <th style="width: 200px; min-width: 180px;">
+                                Avance
+                                <div class="col-resizer"></div>
+                            </th>
+                            <th style="width: 300px; min-width: 200px;">
+                                Observaciones
+                                <div class="col-resizer"></div>
+                            </th>
+                            <th style="width: 140px; min-width: 120px;">
+                                Acciones
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Data will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <!-- Hidden file input -->
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display: none;" onchange="handleFileUpload(event)">
+
+    <script>
+        // Global state
+        const appState = {
+            data: [],
+            filteredData: [],
+            charts: {}
+        };
+
+        // Configuración unificada de estatus y colores para ambos gráficos
+        const STATUS_CONFIG = {
+            'Construido': {
+                color: '#4caf50',
+                order: 0
+            },
+            'En Construcción': {
+                color: '#ff9800', 
+                order: 1
+            },
+            'No Comenzado': {
+                color: '#f44336',
+                order: 2
+            },
+            'No Habilitado': {
+                color: '#9e9e9e',
+                order: 3
+            }
+        };
+
+        // Función para obtener estatus ordenados
+        function getOrderedStatuses() {
+            return Object.keys(STATUS_CONFIG).sort((a, b) => 
+                STATUS_CONFIG[a].order - STATUS_CONFIG[b].order
+            );
+        }
+
+        // Función para obtener colores en orden de estatus
+        function getOrderedColors() {
+            return getOrderedStatuses().map(status => STATUS_CONFIG[status].color);
+        }
+
+        // Sample data for initial display
+        const sampleData = [
+            {
+                item: 1,
+                nombre: "Escultura Central Plaza",
+                subtramo: "Centro Histórico",
+                habilitado: "Sí",
+                estatus: "Construido",
+                avance: "100%",
+                observaciones: "Obra completada según cronograma"
+            },
+            {
+                item: 2,
+                nombre: "Mural Historia Local",
+                subtramo: "Avenida Principal",
+                habilitado: "Sí",
+                estatus: "En Construcción",
+                avance: "75%",
+                observaciones: "Avance según lo planificado"
+            },
+            {
+                item: 3,
+                nombre: "Monumento a los Fundadores",
+                subtramo: "Plaza Central",
+                habilitado: "No",
+                estatus: "No Comenzado",
+                avance: "0%",
+                observaciones: "Pendiente aprobación presupuestal"
+            },
+            {
+                item: 4,
+                nombre: "Fuente Ornamental",
+                subtramo: "Parque Norte",
+                habilitado: "Sí",
+                estatus: "Construido",
+                avance: "100%",
+                observaciones: "Finalizada antes del cronograma"
+            },
+            {
+                item: 5,
+                nombre: "Jardín Escultórico",
+                subtramo: "Zona Residencial",
+                habilitado: "Sí",
+                estatus: "En Construcción",
+                avance: "45%",
+                observaciones: "Retraso por condiciones climáticas"
+            },
+            {
+                item: 6,
+                nombre: "Mural Comunitario",
+                subtramo: "Barrio Sur",
+                habilitado: "No",
+                estatus: "No Comenzado",
+                avance: "0%",
+                observaciones: "Esperando permisos municipales"
+            }
+        ];
+
+        // Column resizing functionality
+        let isResizing = false;
+        let currentColumn = null;
+        let startX = 0;
+        let startWidth = 0;
+
+        function initializeColumnResizing() {
+            const resizers = document.querySelectorAll('.col-resizer');
+            
+            resizers.forEach((resizer, index) => {
+                resizer.addEventListener('mousedown', (e) => {
+                    isResizing = true;
+                    currentColumn = e.target.parentElement;
+                    startX = e.clientX;
+                    startWidth = parseInt(window.getComputedStyle(currentColumn).width, 10);
+                    
+                    resizer.classList.add('resizing');
+                    document.body.style.cursor = 'col-resize';
+                    document.body.style.userSelect = 'none';
+                    
+                    e.preventDefault();
+                });
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (!isResizing) return;
+                
+                const diff = e.clientX - startX;
+                const newWidth = Math.max(60, startWidth + diff);
+                
+                currentColumn.style.width = newWidth + 'px';
+                currentColumn.style.minWidth = newWidth + 'px';
+                
+                // Update corresponding cells in all rows
+                const columnIndex = Array.from(currentColumn.parentElement.children).indexOf(currentColumn);
+                const rows = document.querySelectorAll('#mainTable tbody tr');
+                rows.forEach(row => {
+                    const cell = row.children[columnIndex];
+                    if (cell) {
+                        cell.style.width = newWidth + 'px';
+                        cell.style.minWidth = newWidth + 'px';
+                    }
+                });
+            });
+
+            document.addEventListener('mouseup', () => {
+                if (isResizing) {
+                    isResizing = false;
+                    currentColumn = null;
+                    document.body.style.cursor = '';
+                    document.body.style.userSelect = '';
+                    
+                    const resizers = document.querySelectorAll('.col-resizer');
+                    resizers.forEach(r => r.classList.remove('resizing'));
+                }
+            });
+        }
+
+        // Canvas animation for table background
+        function initializeCanvasBackground() {
+            const canvas = document.getElementById('tableCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            function resizeCanvas() {
+                const container = canvas.parentElement;
+                canvas.width = container.offsetWidth;
+                canvas.height = 100;
+            }
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            let time = 0;
+            
+            function animate() {
+                const width = canvas.width;
+                const height = canvas.height;
+                
+                // Clear canvas
+                ctx.clearRect(0, 0, width, height);
+                
+                // Create gradient
+                const gradient = ctx.createLinearGradient(0, 0, width, height);
+                gradient.addColorStop(0, `rgba(25, 118, 210, ${0.1 + 0.05 * Math.sin(time * 0.001)})`);
+                gradient.addColorStop(0.5, `rgba(25, 118, 210, ${0.05 + 0.03 * Math.sin(time * 0.0015)})`);
+                gradient.addColorStop(1, `rgba(25, 118, 210, ${0.02 + 0.02 * Math.sin(time * 0.002)})`);
+                
+                ctx.fillStyle = gradient;
+                
+                // Draw wave pattern
+                ctx.beginPath();
+                ctx.moveTo(0, height);
+                
+                for (let x = 0; x <= width; x += 5) {
+                    const y = height * 0.7 + Math.sin((x + time) * 0.005) * 10;
+                    ctx.lineTo(x, y);
+                }
+                
+                ctx.lineTo(width, height);
+                ctx.closePath();
+                ctx.fill();
+                
+                time += 16;
+                requestAnimationFrame(animate);
+            }
+            
+            animate();
+        }
+
+        // Normalize percentage values from Excel imports
+        function normalizeAvance(value) {
+            console.log('Normalizing avance:', value, typeof value);
+            
+            // Handle null, undefined, empty
+            if (value === null || value === undefined || value === '') {
+                return 0;
+            }
+            
+            // If it's already a number
+            if (typeof value === 'number') {
+                if (isNaN(value)) return 0;
+                
+                // If between 0 and 1, assume it's Excel percentage format (0.53 = 53%)
+                if (value >= 0 && value <= 1) {
+                    return Math.round(value * 100 * 10) / 10; // Round to 1 decimal
+                }
+                // If between 1 and 100, assume it's already percentage
+                else if (value > 1 && value <= 100) {
+                    return Math.round(value * 10) / 10;
+                }
+                // Clamp to 0-100 range
+                else {
+                    return Math.max(0, Math.min(100, Math.round(value * 10) / 10));
+                }
+            }
+            
+            // If it's a string, process it
+            if (typeof value === 'string') {
+                // Remove spaces and convert comma to dot for decimal separator
+                let cleanValue = value.trim().replace(',', '.');
+                
+                // Remove % symbol if present
+                const hasPercent = cleanValue.includes('%');
+                cleanValue = cleanValue.replace('%', '');
+                
+                // Parse the numeric value
+                const numericValue = parseFloat(cleanValue);
+                
+                if (isNaN(numericValue)) return 0;
+                
+                // If it had % symbol or is <= 100, treat as percentage
+                if (hasPercent || numericValue <= 100) {
+                    return Math.max(0, Math.min(100, Math.round(numericValue * 10) / 10));
+                }
+                // If no % and > 100, might be a decimal format like 0.53
+                else if (numericValue <= 1) {
+                    return Math.round(numericValue * 100 * 10) / 10;
+                }
+                else {
+                    return Math.max(0, Math.min(100, Math.round(numericValue * 10) / 10));
+                }
+            }
+            
+            return 0;
+        }
+
+        // Normalize status text for consistent comparison
+        function normalizeStatus(status) {
+            if (!status || typeof status !== 'string') return '';
+            
+            return status
+                .trim()
+                .toUpperCase()
+                .replace(/Á/g, 'A')
+                .replace(/É/g, 'E')
+                .replace(/Í/g, 'I')
+                .replace(/Ó/g, 'O')
+                .replace(/Ú/g, 'U')
+                .replace(/Ñ/g, 'N')
+                .replace(/[.,]/g, '');
+        }
+
+        // Map normalized status to canonical labels used in charts
+        function mapToCanonicalStatus(normalizedStatus) {
+            if (!normalizedStatus) return 'No Comenzado';
+            const s = normalizedStatus.toUpperCase();
+
+            if (s.includes('CONSTRUID') || s.includes('COMPLET') || s.includes('FINALIZ')) {
+                return 'Construido';
+            }
+
+            if (s.includes('CONSTRUCCION') || s.includes('EN CONSTRUCCION') || s.includes('ENPROGRES') || s.includes('PROGRES')) {
+                return 'En Construcción';
+            }
+
+            if ((s.includes('NO') && s.includes('HABILIT')) || s.includes('NOHABILIT') || s.includes('NO HABILITAD')) {
+                return 'No Habilitado';
+            }
+
+            if (s.includes('NO COMENZ') || s.includes('NO INICI') || s.includes('PENDIENT') || s.includes('SIN INICIAR')) {
+                return 'No Comenzado';
+            }
+
+            // Fallback: if it contains 'HABILIT' assume habilitado (not in our stacked categories)
+            if (s.includes('HABILIT')) return 'No Habilitado';
+
+            return 'No Comenzado';
+        }
+
+        // Sanitize and parse percentage values
+        function parsePercentage(value) {
+            if (typeof value === 'number') {
+                // If it's between 0 and 1, assume it's a decimal (e.g., 0.75 = 75%)
+                if (value >= 0 && value <= 1) {
+                    return Math.max(0, Math.min(100, value * 100));
+                }
+                // Otherwise, treat as percentage value
+                return Math.max(0, Math.min(100, value));
+            }
+            
+            if (typeof value === 'string') {
+                // Remove % symbol and any extra spaces
+                const cleanValue = value.replace('%', '').trim();
+                const parsed = parseFloat(cleanValue);
+                
+                if (isNaN(parsed)) return 0;
+                
+                // If it's between 0 and 1, assume it's a decimal
+                if (parsed >= 0 && parsed <= 1) {
+                    return Math.max(0, Math.min(100, parsed * 100));
+                }
+                
+                // Otherwise, treat as percentage value
+                return Math.max(0, Math.min(100, parsed));
+            }
+            
+            return 0;
+        }
+
+        // Action button handlers
+        function editItem(index) {
+            const item = appState.filteredData[index];
+            showToast(`Editando: ${item.nombre}`, 'info');
+            // Implement edit functionality here
+        }
+
+        function deleteItem(index) {
+            const item = appState.filteredData[index];
+            if (confirm(`¿Está seguro de eliminar "${item.nombre}"?`)) {
+                // Find the item in the original data array
+                const originalIndex = appState.data.findIndex(d => 
+                    d.item === item.item && d.nombre === item.nombre
+                );
+                
+                if (originalIndex !== -1) {
+                    appState.data.splice(originalIndex, 1);
+                    filterData();
+                    showToast(`"${item.nombre}" eliminado correctamente`, 'success');
+                }
+            }
+        }
+
+        // Date picker functions
+        function openDatePicker() {
+            const dateInput = document.getElementById('dateInput');
+            try {
+                dateInput.showPicker();
+            } catch (error) {
+                // Fallback for browsers that don't support showPicker()
+                dateInput.click();
+            }
+        }
+
+        function updateStatusDate() {
+            const dateInput = document.getElementById('dateInput');
+            const fechaSeleccionada = document.getElementById('fechaSeleccionada');
+            
+            if (dateInput.value) {
+                const date = new Date(dateInput.value);
+                const options = { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric' 
+                };
+                const formattedDate = date.toLocaleDateString('es-ES', options);
+                fechaSeleccionada.textContent = formattedDate;
+            } else {
+                fechaSeleccionada.textContent = 'No seleccionada';
+            }
+        }
+
+        // Initialize application
+        function initializeApp() {
+            // Start with empty data - user must import
+            appState.data = [];
+            appState.filteredData = [];
+
+            // Initialize components
+            initializeColumnResizing();
+            initializeCanvasBackground();
+            initializeCharts();
+            updateKPIs();
+            renderTable();
+
+            // Initialize date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('dateInput').value = today;
+            updateStatusDate();
+
+            showToast('Dashboard inicializado correctamente. Importe un archivo para comenzar.', 'info');
+        }
+
+        // Initialize charts
+        function initializeCharts() {
+            Chart.register(ChartDataLabels);
+            
+            // Register custom data labels plugin
+            Chart.register({
+                id: 'customDataLabels',
+                afterDatasetsDraw: function(chart, args, options) {
+                    if (options.afterDatasetsDraw) {
+                        options.afterDatasetsDraw(chart);
+                    }
+                }
+            });
+
+            // Status Chart
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            appState.charts.statusChart = new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: getOrderedColors(),
+                        borderWidth: 0,
+                        hoverBorderWidth: 3,
+                        hoverBorderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        datalabels: {
+                            color: 'white',
+                            font: {
+                                weight: 'bold',
+                                size: 14
+                            },
+                            formatter: (value, context) => {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                if (!total) return '';
+                                const percentage = Math.round((value / total) * 100);
+                                return percentage + '%';
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = total ? Math.round((value / total) * 100) : 0;
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Subtramo Chart - usando la misma configuración de estatus que el gráfico de la izquierda
+            const subtramoCtx = document.getElementById('subtramoChart').getContext('2d');
+            appState.charts.subtramoChart = new Chart(subtramoCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: getOrderedStatuses().map(status => ({
+                        label: status,
+                        data: [],
+                        backgroundColor: STATUS_CONFIG[status].color,
+                        borderColor: STATUS_CONFIG[status].color,
+                        borderWidth: 1,
+                        stack: 'subtramo'
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true,
+                            ticks: {
+                                maxRotation: 45,
+                                font: {
+                                    size: 12  // Mismo tamaño que el gráfico de la izquierda
+                                }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                font: {
+                                    size: 12  // Mismo tamaño que el gráfico de la izquierda
+                                },
+                                callback: function(value) {
+                                    return Math.round(value);
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.1)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom',  // Misma posición que el gráfico de la izquierda
+                            labels: {
+                                padding: 20,      // Mismo padding que el gráfico de la izquierda
+                                usePointStyle: true,  // Mismo estilo que el gráfico de la izquierda
+                                font: {
+                                    size: 12      // Mismo tamaño que el gráfico de la izquierda
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label || '';
+                                    const value = Math.round(context.parsed.y);
+                                    return `${label}: ${value}`;
+                                },
+                                afterLabel: function(context) {
+                                    // Calculate total for this subtramo
+                                    const datasetArray = context.chart.data.datasets;
+                                    const subtramoIndex = context.dataIndex;
+                                    let total = 0;
+                                    datasetArray.forEach(dataset => {
+                                        total += dataset.data[subtramoIndex] || 0;
+                                    });
+                                    return `Total: ${Math.round(total)}`;
+                                }
+                            }
+                        },
+                        customDataLabels: {
+                            afterDatasetsDraw: function(chart) {
+                                const ctx = chart.ctx;
+                                
+                                chart.data.datasets.forEach((dataset, datasetIndex) => {
+                                    const meta = chart.getDatasetMeta(datasetIndex);
+                                    
+                                    meta.data.forEach((bar, index) => {
+                                        const value = dataset.data[index];
+                                        
+                                        // Solo mostrar etiqueta si el valor > 0
+                                        if (value && value > 0) {
+                                            const x = bar.x;
+                                            const barHeight = Math.abs(bar.y - bar.base);
+                                            const y = bar.y + (barHeight / 2);
+                                            
+                                            // Configurar estilo de la etiqueta
+                                            ctx.save();
+                                            ctx.font = 'bold 11px Arial';
+                                            ctx.textAlign = 'center';
+                                            ctx.textBaseline = 'middle';
+                                            
+                                            // Medir el texto para el fondo
+                                            const text = value.toString();
+                                            const textMetrics = ctx.measureText(text);
+                                            const textWidth = textMetrics.width;
+                                            const textHeight = 14;
+                                            
+                                            const padding = 4;
+                                            const rectWidth = textWidth + (padding * 2);
+                                            const rectHeight = textHeight + (padding * 2);
+                                            
+                                            // Dibujar fondo blanco con borde negro
+                                            ctx.fillStyle = 'white';
+                                            ctx.strokeStyle = 'black';
+                                            ctx.lineWidth = 1;
+                                            
+                                            const rectX = x - rectWidth / 2;
+                                            const rectY = y - rectHeight / 2;
+                                            
+                                            ctx.fillRect(rectX, rectY, rectWidth, rectHeight);
+                                            ctx.strokeRect(rectX, rectY, rectWidth, rectHeight);
+                                            
+                                            // Dibujar texto negro
+                                            ctx.fillStyle = 'black';
+                                            ctx.fillText(text, x, y);
+                                            
+                                            ctx.restore();
+                                        }
+                                    });
+                                });
+                            }
+                        }
+                    }
+                }
+            });
+
+            updateCharts();
+        }
+
+        // Simple CSV to Array conversion
+        function parseCSV(text) {
+            const lines = text.split('\n').filter(line => line.trim());
+            const result = [];
+            
+            for (const line of lines) {
+                const row = line.split(',').map(cell => cell.trim().replace(/^["']|["']$/g, ''));
+                result.push(row);
+            }
+            
+            return result;
+        }
+
+        // Normalize habilitado field
+        function normalizeHabilitado(value) {
+            if (!value) return 'No';
+            
+            const normalized = String(value).trim().toLowerCase();
+            
+            if (['sí', 'si', 'true', '1', 'yes', 's'].includes(normalized)) {
+                return 'Sí';
+            }
+            
+            return 'No';
+        }
+
+        // Clear table function
+        function clearTable() {
+            if (confirm('¿Está seguro de que desea vaciar la tabla? Esta acción no se puede deshacer.')) {
+                // Clear application state
+                appState.data = [];
+                appState.filteredData = [];
+                
+                // Clear search and filters
+                document.getElementById('searchInput').value = '';
+                document.getElementById('statusFilter').value = 'todos';
+                
+                // Clear table
+                renderTable();
+                
+                // Reset KPIs to 0
+                updateKPIs();
+                
+                // Destroy and recreate charts
+                if (appState.charts.statusChart) {
+                    appState.charts.statusChart.destroy();
+                }
+                if (appState.charts.subtramoChart) {
+                    appState.charts.subtramoChart.destroy();
+                }
+                initializeCharts();
+                
+                // Disable export button
+                document.querySelector('.btn-export').disabled = true;
+                
+                showToast('Tabla vaciada correctamente', 'success');
+            }
+        }
+
+        // Import Excel function
+        function importExcel() {
+            document.getElementById('fileInput').click();
+        }
+
+        // Handle file upload with robust column mapping approach
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            showToast('Procesando archivo...', 'info');
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    let data;
+                    
+                    if (file.name.toLowerCase().endsWith('.csv')) {
+                        // Handle CSV
+                        const text = e.target.result;
+                        const lines = text.split('\n');
+                        data = lines.map(line => line.split(',').map(cell => cell.trim().replace(/^"|"$/g, '')));
+                    } else {
+                        // Handle Excel
+                        const workbook = XLSX.read(e.target.result, { type: 'binary' });
+                        const sheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[sheetName];
+                        data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    }
+
+                    if (data.length < 2) {
+                        throw new Error('El archivo no contiene suficientes datos');
+                    }
+
+                    // Process headers and data
+                    const headers = data[0];
+                    const rows = data.slice(1).filter(row => row.some(cell => cell && String(cell).trim()));
+
+                    // Ultra-robust column mapping with fuzzy string matching
+                    function findColumnIndex(headers, possibleNames) {
+                        const normalizedHeaders = headers.map(h => 
+                            String(h || '').toLowerCase()
+                                .normalize('NFD')
+                                .replace(/[\u0300-\u036f]/g, '')
+                                .replace(/[^\w\s]/g, '')
+                                .trim()
+                        );
+                        
+                        for (const name of possibleNames) {
+                            const normalizedName = name.toLowerCase()
+                                .normalize('NFD')
+                                .replace(/[\u0300-\u036f]/g, '')
+                                .replace(/[^\w\s]/g, '')
+                                .trim();
+                            
+                            // Exact match
+                            let index = normalizedHeaders.indexOf(normalizedName);
+                            if (index !== -1) return index;
+                            
+                            // Partial match
+                            index = normalizedHeaders.findIndex(h => 
+                                h.includes(normalizedName) || normalizedName.includes(h)
+                            );
+                            if (index !== -1) return index;
+                        }
+                        return -1;
+                    }
+
+                    // Column mapping
+                    const columnMap = {
+                        item: findColumnIndex(headers, ['item', 'id', 'numero', 'no', 'num']),
+                        nombre: findColumnIndex(headers, ['nombre', 'name', 'titulo', 'title', 'obra', 'proyecto']),
+                        subtramo: findColumnIndex(headers, ['subtramo', 'subarea', 'categoria', 'sector', 'zona']),
+                        habilitado: findColumnIndex(headers, ['habilitado', 'enabled', 'activo', 'active']),
+                        estatus: findColumnIndex(headers, ['estatus', 'status', 'estado', 'state', 'situacion']),
+                        avance: findColumnIndex(headers, ['avance', 'progress', 'progreso', 'porcentaje', 'pct']),
+                        observaciones: findColumnIndex(headers, ['observaciones', 'observations', 'comentarios', 'comments', 'notas'])
+                    };
+
+                    // Validate required columns
+                    if (columnMap.nombre === -1) {
+                        throw new Error('No se encontró la columna "Nombre"');
+                    }
+
+                    // Advanced data normalization functions
+                    function normalizeAvance(value) {
+                        if (!value && value !== 0) return 0;
+                        
+                        let num = parseFloat(String(value).replace('%', '').replace(',', '.'));
+                        if (isNaN(num)) return 0;
+                        
+                        // Si está entre 0 y 1, asumir que es decimal (ej: 0.75 = 75%)
+                        if (num > 0 && num <= 1) num *= 100;
+                        
+                        return Math.max(0, Math.min(100, Math.round(num)));
+                    }
+
+                    function normalizeHabilitado(value) {
+                        if (!value) return 'No';
+                        const str = String(value).toLowerCase().trim();
+                        return (str === 'si' || str === 'sí' || str === 'yes' || str === 'true' || str === '1') ? 'Sí' : 'No';
+                    }
+
+                    function normalizeEstatus(value) {
+                        if (!value) return 'No Comenzado';
+                        
+                        // Normalizar string: sin acentos, minúsculas, sin espacios extra
+                        const str = String(value).toLowerCase()
+                            .normalize('NFD')
+                            .replace(/[\u0300-\u036f]/g, '')
+                            .trim()
+                            .replace(/\s+/g, ' ');
+                        
+                        console.log('Normalizing status:', value, '->', str);
+                        
+                        // Mapeos más exhaustivos
+                        // CONSTRUIDO - Terminado/Completado
+                        if (str.includes('construido') || 
+                            str.includes('terminado') || 
+                            str.includes('finalizado') || 
+                            str.includes('completo') || 
+                            str.includes('completado') || 
+                            str.includes('acabado') || 
+                            str.includes('finished') ||
+                            str.includes('complete') ||
+                            str === '100%' ||
+                            str === 'done') {
+                            return 'Construido';
+                        }
+                        
+                        // EN CONSTRUCCIÓN - En proceso/Progreso
+                        if (str.includes('en construccion') || 
+                            str.includes('construccion') ||
+                            str.includes('en progreso') || 
+                            str.includes('progreso') ||
+                            str.includes('en proceso') ||
+                            str.includes('proceso') ||
+                            str.includes('en curso') || 
+                            str.includes('trabajando') ||
+                            str.includes('avanzando') ||
+                            str.includes('ejecutando') ||
+                            str.includes('desarrollando') ||
+                            str.includes('in progress') ||
+                            str.includes('ongoing') ||
+                            str.includes('active')) {
+                            return 'En Construcción';
+                        }
+                        
+                        // NO HABILITADO - Pausado/Suspendido/Bloqueado
+                        if (str.includes('no habilitado') ||
+                            str.includes('pausado') ||
+                            str.includes('suspendido') ||
+                            str.includes('bloqueado') ||
+                            str.includes('detenido') ||
+                            str.includes('parado') ||
+                            str.includes('on hold') ||
+                            str.includes('suspended') ||
+                            str.includes('paused') ||
+                            str.includes('blocked')) {
+                            return 'No Habilitado';
+                        }
+                        
+                        // NO COMENZADO - Por defecto
+                        if (str.includes('no comenzado') ||
+                            str.includes('no iniciado') ||
+                            str.includes('sin iniciar') ||
+                            str.includes('pendiente') ||
+                            str.includes('por iniciar') ||
+                            str.includes('not started') ||
+                            str.includes('pending') ||
+                            str === '' ||
+                            str === 'n/a' ||
+                            str === 'na') {
+                            return 'No Comenzado';
+                        }
+                        
+                        // Si no coincide con nada, devolver el valor original normalizado
+                        // pero primero intentar capitalizar primera letra
+                        const capitalizedStr = str.charAt(0).toUpperCase() + str.slice(1);
+                        console.log('Status not mapped, using:', capitalizedStr);
+                        return capitalizedStr;
+                    }
+
+                    // Process data with robust normalization
+                    const mappedData = rows.map((row, index) => {
+                        const rawEstatus = columnMap.estatus !== -1 ? row[columnMap.estatus] : 'No Comenzado';
+                        const normalizedEstatus = normalizeEstatus(rawEstatus);
+                        
+                        console.log(`Row ${index + 1}: "${rawEstatus}" -> "${normalizedEstatus}"`);
+                        
+                        return {
+                            item: columnMap.item !== -1 ? (row[columnMap.item] || index + 1) : index + 1,
+                            nombre: row[columnMap.nombre] || `Proyecto ${index + 1}`,
+                            subtramo: columnMap.subtramo !== -1 ? (row[columnMap.subtramo] || 'N/A') : 'N/A',
+                            habilitado: columnMap.habilitado !== -1 ? normalizeHabilitado(row[columnMap.habilitado]) : 'Sí',
+                            estatus: normalizedEstatus,
+                            avance: columnMap.avance !== -1 ? normalizeAvance(row[columnMap.avance]) : 0,
+                            observaciones: columnMap.observaciones !== -1 ? (row[columnMap.observaciones] || '') : ''
+                        };
+                    });
+
+                    // Update application state
+                    console.log('Setting appState.data with', mappedData.length, 'items');
+                    appState.data = mappedData;
+                    appState.filteredData = [...mappedData]; // Hacer una copia para evitar referencias
+                    console.log('appState.data now has', appState.data.length, 'items');
+                    console.log('appState.filteredData now has', appState.filteredData.length, 'items');
+                    
+                    // Reset search and filters
+                    const searchInput = document.getElementById('searchInput');
+                    const statusFilter = document.getElementById('statusFilter');
+                    if (searchInput) searchInput.value = '';
+                    if (statusFilter) statusFilter.value = 'todos';
+                    
+                    // Enable export button
+                    const exportBtn = document.querySelector('.btn-export');
+                    if (exportBtn) exportBtn.disabled = false;
+                    
+                    // Actualizar de manera más simple y directa
+                    console.log('Starting immediate updates...');
+                    
+                    // Actualizar KPIs inmediatamente
+                    updateKPIs();
+                    console.log('KPIs updated');
+                    
+                    // Actualizar tabla inmediatamente  
+                    renderTable();
+                    console.log('Table rendered');
+                    
+                    // Actualizar gráficos después de un pequeño delay para evitar conflictos
+                    setTimeout(() => {
+                        try {
+                            console.log('Updating charts with imported data...');
+                            updateCharts();
+                            console.log('Charts updated successfully');
+                            
+                        } catch (e) {
+                            console.error('Error updating charts:', e);
+                        }
+                    }, 500);
+                    
+                    showToast(`${mappedData.length} obras importadas correctamente`, 'success');
+                    
+                } catch (error) {
+                    console.error('Error al procesar archivo:', error);
+                    showToast(`Error: ${error.message}`, 'error');
+                }
+            };
+
+            reader.onerror = function() {
+                showToast('Error al leer el archivo', 'error');
+            };
+
+            if (file.name.toLowerCase().endsWith('.csv')) {
+                reader.readAsText(file);
+            } else {
+                reader.readAsBinaryString(file);
+            }
+            
+            // Clear the input
+            event.target.value = '';
+        }
+
+        // Export to Excel
+        function exportToExcel() {
+            console.info('renderTable: appState.filteredData length =', appState.filteredData.length);
+            if (appState.filteredData.length === 0) {
+                showToast('No hay datos para exportar', 'error');
+                return;
+            }
+
+            const exportData = appState.filteredData.map(item => ({
+                Item: item.item,
+                Nombre: item.nombre,
+                Subtramo: item.subtramo,
+                Habilitado: item.habilitado,
+                Estatus: item.estatus,
+                Avance: item.avance,
+                Observaciones: item.observaciones
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(exportData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Obras de Arte');
+
+            const fileName = `obras_de_arte_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(workbook, fileName);
+
+            showToast('Archivo exportado correctamente', 'success');
+        }
+
+        // Test helper: simulate CSV mapping using a provided CSV text (for debugging)
+        function testMappingWithCSV(csvText) {
+            const lines = csvText.split('\n').filter(l => l.trim());
+            const headers = lines[0].split(',').map(h => h.trim().replace(/^['"]|['"]$/g, ''));
+            const firstRow = {};
+            headers.forEach(h => firstRow[h] = '');
+
+            // Reuse mapping logic from handleFileUpload by calling a small adapter
+            const detectedColumns = headers;
+
+            function normalizeColumnName(name) {
+                if (!name && name !== 0) return '';
+                let s = String(name);
+                s = s.replace(/^\uFEFF/, '');
+                s = s.replace(/\r/g, '');
+                s = s.normalize ? s.normalize('NFD').replace(/\p{Diacritic}/gu, '') : s;
+                s = s.replace(/[^\p{L}\p{N} ]+/gu, '');
+                return s.trim().toLowerCase();
+            }
+
+            const normalizedCols = detectedColumns.map(c => ({ raw: c, norm: normalizeColumnName(c) }));
+            function findByKeywords(keywords) {
+                for (const c of normalizedCols) {
+                    for (const kw of keywords) {
+                        if (c.norm.includes(kw)) return c.raw;
+                    }
+                }
+                return null;
+            }
+
+            const mapping = {
+                ITEM: findByKeywords(['item', 'id', 'n', 'numero', 'no', 'num']),
+                NOMBRE: findByKeywords(['nombre', 'obra', 'descripcion', 'titulo', 'proyecto', 'name']),
+                SUBTRAMO: findByKeywords(['subtramo', 'sub tramo', 'sub', 'sector', 'tramo', 'zona']),
+                HABILITADO: findByKeywords(['habilitado', 'habil', 'activo', 'enabled', 'habilitada']),
+                ESTATUS: findByKeywords(['estatus', 'estado', 'status', 'fase', 'situacion', 'estado obra']),
+                AVANCE: findByKeywords(['avance', 'progreso', 'porcentaje', 'pct', 'porc']),
+                OBSERVACIONES: findByKeywords(['observaciones', 'comentarios', 'notas', 'obs', 'comments', 'observacion'])
+            };
+
+            console.log('TEST mapping result:', mapping, 'normalizedCols:', normalizedCols);
+            return mapping;
+        }
+
+        // Update KPIs with animation and robust status counting
+        function updateKPIs() {
+            const data = appState.filteredData;
+            
+            console.log('updateKPIs: Using filteredData with length =', data.length);
+            console.log('Sample data items:', data.slice(0, 3));
+            
+            if (!data || data.length === 0) {
+                console.log('No data available for KPIs');
+                // Set all to 0
+                document.getElementById('totalObras').textContent = '0';
+                document.getElementById('obrasConstruidas').textContent = '0';
+                document.getElementById('obrasEnConstruccion').textContent = '0';
+                document.getElementById('obrasNoComenzadas').textContent = '0';
+                document.getElementById('obrasNoHabilitadas').textContent = '0';
+                return;
+            }
+            
+            const totalObras = data.length;
+            
+            // Conteo directo basado en los datos normalizados de la importación
+            let construidas = 0;
+            let enConstruccion = 0; 
+            let noComenzadas = 0;
+            let noHabilitadas = 0;
+            
+            data.forEach(item => {
+                const estatus = String(item.estatus || '').trim();
+                
+                // Contar por estatus usando valores exactos normalizados
+                if (estatus === 'Construido') {
+                    construidas++;
+                } else if (estatus === 'En Construcción') {
+                    enConstruccion++;
+                } else if (estatus === 'No Habilitado') {
+                    noHabilitadas++;
+                } else {
+                    noComenzadas++; // incluye 'No Comenzado' y cualquier otro valor
+                }
+            });
+            
+            console.log('KPI Counts:', { totalObras, construidas, enConstruccion, noComenzadas, noHabilitadas });
+
+            // Actualizar directamente sin animación para evitar conflictos
+            document.getElementById('totalObras').textContent = totalObras;
+            document.getElementById('obrasConstruidas').textContent = construidas;
+            document.getElementById('obrasEnConstruccion').textContent = enConstruccion;
+            document.getElementById('obrasNoComenzadas').textContent = noComenzadas;
+            document.getElementById('obrasNoHabilitadas').textContent = noHabilitadas;
+        }
+
+        // Animate counter function
+        function animateCounter(elementId, targetValue) {
+            const element = document.getElementById(elementId);
+            const startValue = parseInt(element.textContent) || 0;
+            const duration = 1000;
+            const step = (targetValue - startValue) / (duration / 16);
+            
+            let currentValue = startValue;
+            
+            function update() {
+                currentValue += step;
+                if ((step > 0 && currentValue >= targetValue) || (step < 0 && currentValue <= targetValue)) {
+                    element.textContent = Math.round(targetValue);
+                } else {
+                    element.textContent = Math.round(currentValue);
+                    requestAnimationFrame(update);
+                }
+            }
+            
+            requestAnimationFrame(update);
+        }
+
+        // Función para recrear el gráfico de subtramos
+        function recreateSubtramoChart(subtramoData) {
+            console.log('recreateSubtramoChart called with:', subtramoData);
+            
+            const subtramoCtx = document.getElementById('subtramoChart');
+            if (!subtramoCtx) {
+                console.error('Canvas element subtramoChart not found');
+                return;
+            }
+            
+            const ctx = subtramoCtx.getContext('2d');
+            
+            // Destruir gráfico existente si existe
+            if (appState.charts.subtramoChart) {
+                console.log('Destroying existing subtramo chart');
+                appState.charts.subtramoChart.destroy();
+            }
+            
+            const subtramoLabels = Object.keys(subtramoData);
+            console.log('Subtramo labels:', subtramoLabels);
+            
+            if (subtramoLabels.length === 0) {
+                console.log('No subtramo data to display');
+                return;
+            }
+            
+            const enConstruccionData = subtramoLabels.map(subtramo => subtramoData[subtramo]['En Construcción'] || 0);
+            const construidoData = subtramoLabels.map(subtramo => subtramoData[subtramo]['Construido'] || 0);
+            const noHabilitadoData = subtramoLabels.map(subtramo => subtramoData[subtramo]['No Habilitado'] || 0);
+            const noComenzadoData = subtramoLabels.map(subtramo => subtramoData[subtramo]['No Comenzado'] || 0);
+            
+            console.log('Chart data prepared:', {
+                labels: subtramoLabels,
+                enConstruccion: enConstruccionData,
+                construido: construidoData,
+                noHabilitado: noHabilitadoData,
+                noComenzado: noComenzadoData
+            });
+            
+            try {
+                appState.charts.subtramoChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: subtramoLabels,
+                        datasets: [
+                            {
+                                label: 'En Construcción',
+                                data: enConstruccionData,
+                                backgroundColor: '#ff9800',
+                                borderColor: '#ff9800',
+                                borderWidth: 1,
+                                stack: 'subtramo'
+                            },
+                            {
+                                label: 'Construido',
+                                data: construidoData,
+                                backgroundColor: '#4caf50',
+                                borderColor: '#4caf50',
+                                borderWidth: 1,
+                                stack: 'subtramo'
+                            },
+                            {
+                                label: 'No Habilitado',
+                                data: noHabilitadoData,
+                                backgroundColor: '#2196f3',
+                                borderColor: '#2196f3',
+                                borderWidth: 1,
+                                stack: 'subtramo'
+                            },
+                            {
+                                label: 'No Comenzado',
+                                data: noComenzadoData,
+                                backgroundColor: '#f44336',
+                                borderColor: '#f44336',
+                                borderWidth: 1,
+                                stack: 'subtramo'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                stacked: true,
+                                ticks: {
+                                    maxRotation: 45,
+                                    font: { size: 11 }
+                                },
+                                grid: { display: false }
+                            },
+                            y: {
+                                stacked: true,
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1,
+                                    font: { size: 11 },
+                                    callback: function(value) { return Math.round(value); }
+                                },
+                                grid: { color: 'rgba(0,0,0,0.1)' }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'bottom',
+                                labels: {
+                                    padding: 15,
+                                    usePointStyle: true,
+                                    font: { size: 11 }
+                                }
+                            },
+                            datalabels: {
+                                display: function(context) {
+                                    return context.parsed.y > 0;
+                                },
+                                color: 'white',
+                                font: { weight: 'bold', size: 11 },
+                                anchor: 'center',
+                                align: 'center',
+                                formatter: (value) => Math.round(value)
+                            }
+                        }
+                    }
+                });
+                
+                console.log('Subtramo chart recreated successfully');
+            } catch (error) {
+                console.error('Error creating subtramo chart:', error);
+            }
+        }
+
+        // Update charts
+        function updateCharts() {
+            console.log('updateCharts: Starting with filteredData length =', appState.filteredData.length);
+            
+            if (!appState.filteredData || appState.filteredData.length === 0) {
+                console.log('No data for charts');
+                return;
+            }
+
+            // Status chart - usar configuración unificada con orden específico
+            const statusCounts = {};
+            
+            // Inicializar contadores para todos los estatus
+            getOrderedStatuses().forEach(status => {
+                statusCounts[status] = 0;
+            });
+            
+            // Contar cada obra según su estatus
+            appState.filteredData.forEach(item => {
+                const estatus = String(item.estatus || 'No Comenzado').trim();
+                if (statusCounts.hasOwnProperty(estatus)) {
+                    statusCounts[estatus]++;
+                } else {
+                    // Si no coincide exactamente, usar No Comenzado como default
+                    statusCounts['No Comenzado']++;
+                }
+            });
+
+            console.log('Status counts for chart:', statusCounts);
+
+            // Actualizar gráfico de estatus si existe - usando orden específico
+            if (appState.charts && appState.charts.statusChart) {
+                const orderedStatuses = getOrderedStatuses();
+                const statusLabels = orderedStatuses.filter(status => statusCounts[status] > 0);
+                const statusValues = statusLabels.map(status => statusCounts[status]);
+                const statusColors = statusLabels.map(status => STATUS_CONFIG[status].color);
+
+                appState.charts.statusChart.data.labels = statusLabels;
+                appState.charts.statusChart.data.datasets[0].data = statusValues;
+                appState.charts.statusChart.data.datasets[0].backgroundColor = statusColors;
+                appState.charts.statusChart.update();
+                console.log('Status chart updated with unified config');
+            }
+
+            // Actualizar gráfico de subtramos con nueva función simplificada
+            updateSubtramoChart();
+        }
+
+        // Función simple y directa para actualizar gráfico de subtramos
+        function updateSubtramoChart() {
+            console.log('=== INICIO updateSubtramoChart ===');
+            
+            if (!appState.filteredData || appState.filteredData.length === 0) {
+                console.log('No hay datos filtrados');
+                return;
+            }
+            
+            // Procesar datos usando la configuración unificada
+            const subtramos = {};
+            const orderedStatuses = getOrderedStatuses();
+            
+            appState.filteredData.forEach((obra, index) => {
+                const subtramo = obra.subtramo || 'Sin Subtramo';
+                const estatus = obra.estatus || 'No Comenzado';
+                
+                console.log(`Obra ${index}: ${obra.nombre} | Subtramo: "${subtramo}" | Estatus: "${estatus}"`);
+                
+                if (!subtramos[subtramo]) {
+                    // Inicializar con todos los estatus en orden
+                    subtramos[subtramo] = {};
+                    orderedStatuses.forEach(status => {
+                        subtramos[subtramo][status] = 0;
+                    });
+                }
+                
+                // Incrementar contador para el estatus específico
+                if (subtramos[subtramo].hasOwnProperty(estatus)) {
+                    subtramos[subtramo][estatus]++;
+                } else {
+                    // Si no coincide exactamente, usar No Comenzado como default
+                    subtramos[subtramo]['No Comenzado']++;
+                }
+            });
+            
+            console.log('Datos procesados:', subtramos);
+            
+            // Preparar datos para Chart.js usando configuración unificada
+            const labels = Object.keys(subtramos);
+            const datasets = orderedStatuses.map(status => ({
+                label: status,
+                data: labels.map(subtramo => {
+                    const value = subtramos[subtramo][status];
+                    return value > 0 ? value : null; // null para ocultar valores cero
+                }),
+                backgroundColor: STATUS_CONFIG[status].color,
+                borderColor: STATUS_CONFIG[status].color,
+                borderWidth: 1,
+                stack: 'stack1',
+                skipNull: true
+            }));
+            
+            console.log('Labels:', labels);
+            console.log('Datasets preparados:', datasets.map(d => ({label: d.label, data: d.data, color: d.backgroundColor})));
+            
+            // Verificar si el gráfico existe
+            if (!appState.charts.subtramoChart) {
+                console.error('El gráfico de subtramos no existe');
+                return;
+            }
+            
+            // Actualizar datos del gráfico
+            appState.charts.subtramoChart.data.labels = labels;
+            appState.charts.subtramoChart.data.datasets = datasets;
+            
+            console.log('Actualizando gráfico...');
+            appState.charts.subtramoChart.update();
+            
+            console.log('=== FIN updateSubtramoChart ===');
+        }
+
+        // Función de prueba con datos reales
+        function testSubtramoWithData() {
+            console.log('=== PROBANDO GRÁFICO CON DATOS DE PRUEBA ===');
+            
+            // Crear datos de prueba
+            const testData = [
+                { nombre: 'Obra 1', subtramo: 'A', estatus: 'Construido' },
+                { nombre: 'Obra 2', subtramo: 'A', estatus: 'En Construcción' },
+                { nombre: 'Obra 3', subtramo: 'B', estatus: 'Construido' },
+                { nombre: 'Obra 4', subtramo: 'B', estatus: 'No Habilitado' },
+                { nombre: 'Obra 5', subtramo: 'C', estatus: 'No Comenzado' },
+                { nombre: 'Obra 6', subtramo: 'C', estatus: 'En Construcción' }
+            ];
+            
+            // Asignar datos de prueba
+            appState.filteredData = testData;
+            appState.data = testData;
+            
+            console.log('Datos de prueba asignados:', testData);
+            
+            // Actualizar todo
+            updateKPIs();
+            updateSubtramoChart();
+            renderTable();
+            
+            showToast('Datos de prueba cargados', 'info');
+        }
+
+        // Render table with improved functionality
+        function renderTable() {
+            console.log('renderTable called with appState.filteredData.length =', appState.filteredData.length);
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            if (appState.filteredData.length === 0) {
+                // Show "No data" row
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="8" style="text-align: center; padding: 40px; color: #666; font-style: italic;">
+                        Sin datos disponibles. Importe un archivo Excel o CSV para comenzar.
+                    </td>
+                `;
+                tbody.appendChild(row);
+                document.getElementById('table-count').textContent = '0 obras';
+                return;
+            }
+
+            appState.filteredData.forEach((item, index) => {
+                const row = document.createElement('tr');
+                
+                const statusClass = item.estatus.toLowerCase()
+                    .replace(/\s+/g, '-')
+                    .replace(/ó/g, 'o')
+                    .replace(/ñ/g, 'n');
+
+                // Use normalized avance value (should be a number 0-100)
+                const percentage = Math.round(item.avance || 0);
+                const displayText = `${percentage}%`;
+
+                row.innerHTML = `
+                    <td style="width: 80px; text-align: center;">${item.item}</td>
+                    <td style="width: 250px; text-align: center;"><strong>${item.nombre}</strong></td>
+                    <td style="width: 180px; text-align: center;">${item.subtramo}</td>
+                    <td style="width: 120px; text-align: center;">${item.habilitado}</td>
+                    <td style="width: 180px; text-align: center;"><span class="status-badge status-${statusClass}">${item.estatus}</span></td>
+                    <td style="width: 200px;">
+                        <div style="display: flex; align-items: center; gap: 8px; justify-content: center;">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${percentage}%"></div>
+                            </div>
+                            <span style="font-size: 0.9rem; color: #666; min-width: 40px;">${displayText}</span>
+                        </div>
+                    </td>
+                    <td style="width: 300px; text-align: center;">${item.observaciones}</td>
+                    <td style="width: 140px; text-align: center;">
+                        <div class="action-buttons">
+                            <button class="action-btn edit-btn" onclick="editItem(${index})" 
+                                    aria-label="Editar ${item.nombre}" title="Editar">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                                </svg>
+                            </button>
+                            <button class="action-btn delete-btn" onclick="deleteItem(${index})" 
+                                    aria-label="Eliminar ${item.nombre}" title="Eliminar">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+
+            document.getElementById('table-count').textContent = `${appState.filteredData.length} obras`;
+        }
+
+        // Filter data
+        function filterData() {
+            console.info('filterData: called. appState.data length =', appState.data.length);
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            appState.filteredData = appState.data.filter(item => {
+                const matchesSearch = item.nombre.toLowerCase().includes(searchTerm) ||
+                                    item.subtramo.toLowerCase().includes(searchTerm) ||
+                                    item.observaciones.toLowerCase().includes(searchTerm);
+                
+                const matchesStatus = statusFilter === 'todos' || item.estatus === statusFilter;
+
+                return matchesSearch && matchesStatus;
+            });
+
+            updateKPIs();
+            updateCharts();
+            renderTable();
+        }
+
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 100);
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    document.body.removeChild(toast);
+                }, 300);
+            }, 3000);
+        }
+
+        // Initialize the application when the page loads
+        document.addEventListener('DOMContentLoaded', initializeApp);
+
+    // Global error handler to capture uncaught exceptions for debugging
+    window.onerror = function(message, source, lineno, colno, error) {
+        console.error('Global error captured:', message, 'at', source + ':' + lineno + ':' + colno, error);
+        try {
+            console.info('appState snapshot for debugging:', {
+                dataLength: appState.data.length,
+                filteredLength: appState.filteredData.length,
+                charts: {
+                    statusChart: !!appState.charts.statusChart,
+                    subtramoChart: !!appState.charts.subtramoChart
+                }
+            });
+        } catch (e) {}
+        return false; // allow default handler as well
+    };
+    </script>
+</body>
+</html>

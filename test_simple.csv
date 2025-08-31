@@ -1,0 +1,6 @@
+ITEM,NOMBRE,SUBTRAMO,HABILITADO,ESTATUS,AVANCE,OBSERVACIONES
+1,Obra Puente Principal,Sector A,SI,En Progreso,75,Avance según cronograma
+2,Carretera Norte,Sector B,SI,Completado,100,Finalizada satisfactoriamente
+3,Túnel Sur,Sector C,NO,No Comenzado,0,Pendiente de aprobación
+4,Viaducto Este,Sector A,SI,En Progreso,45,Requiere revisión técnica
+5,Plaza Central,Sector D,SI,En Progreso,30,Inicio reciente
